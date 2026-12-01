@@ -108,3 +108,46 @@ b{font-weight:normal}
 .rank{width:640px}.rkTabs{display:flex;gap:10px;justify-content:center}.rkMe{margin-top:12px}.rkList{max-height:600px;overflow-y:auto;text-align:left;margin:10px 0}
 .rkRow{display:flex;gap:14px;font-size:26px;padding:10px 8px;border-bottom:2px solid rgba(255,255,255,.08)}.rkRow b{width:50px;color:var(--gold)}.rkRow span{flex:1}.rkRow em{font-style:normal;color:var(--gold)}
 .rkNote{font-size:17px!important;opacity:.6;margin-top:10px}
+
+/* ---------- 星星 ---------- */
+.stars{display:flex;justify-content:center;gap:10px;margin:4px 0 6px}
+.stars i{font-style:normal;font-size:64px;line-height:1;color:#3a2a1e;text-shadow:0 4px 0 rgba(0,0,0,.5)}
+.stars i.on{color:var(--gold);text-shadow:0 4px 0 var(--gold2),0 0 18px rgba(255,200,61,.6);animation:starIn .45s cubic-bezier(.3,1.8,.5,1) backwards;animation-delay:var(--d)}
+@keyframes starIn{from{transform:scale(0) rotate(-90deg)}}
+.stTip{font-size:18px;opacity:.7;margin-top:10px}
+.unl{display:inline-block;margin-top:12px;font-size:22px;color:var(--ink);background:var(--gold);border-radius:8px;padding:6px 16px 8px;box-shadow:0 4px 0 var(--gold2)}
+.upBtns,.ovBtns{display:flex;gap:14px;justify-content:center;align-items:center;margin-top:20px;flex-wrap:wrap}
+.ovTip{font-size:24px;line-height:1.5;color:var(--cream);background:var(--ink);border-radius:10px;padding:14px 18px;margin:6px 0 4px}
+
+/* ---------- 地图 ---------- */
+#ov.map{background:rgba(10,4,8,.55);align-items:stretch}
+.map{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(22px,env(safe-area-inset-top)) 18px 18px}
+.mapTop{display:flex;align-items:center;gap:16px;padding:12px 18px 14px;font-size:26px}.mapTop b{flex:1;text-align:center;font-size:34px;color:var(--gold)}.mapTop span{font-size:20px;opacity:.8}
+.mapList{flex:1;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:18px 2px 40px;display:flex;flex-direction:column;gap:18px}
+.endl{display:flex;align-items:center;gap:16px;padding:18px 22px 20px;text-align:left}.endl div{flex:1}.endl b{display:block;font-size:34px;color:var(--gold)}.endl small{font-size:18px;opacity:.8}
+.endl.lock{filter:grayscale(.8);opacity:.75}.endl .lk{font-size:20px;background:var(--ink);border-radius:8px;padding:8px 14px}
+.wld{padding:10px 10px 16px;flex-shrink:0}.wld.lock{filter:grayscale(.85) brightness(.7)}
+.wBg{position:relative;height:120px;border-radius:8px;background-size:cover;background-position:center 70%;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 14px;box-shadow:inset 0 -60px 40px -20px rgba(10,6,4,.85);image-rendering:pixelated}
+.wBg span{font-size:18px;color:var(--cream);opacity:.85}.wBg b{font-size:40px;color:var(--gold);text-shadow:3px 3px 0 #000}
+.wTip{display:block;font-size:18px;opacity:.75;margin:10px 6px 12px;text-align:left}
+.wLv{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.node{position:relative;height:130px;border-radius:12px;background:var(--chip);color:#fff;box-shadow:0 6px 0 var(--chip2),0 9px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--px)}
+.node b{font-size:34px;text-shadow:3px 3px 0 rgba(0,0,0,.35)}.node i{font-style:normal;font-size:22px;color:var(--gold);text-shadow:2px 2px 0 rgba(0,0,0,.5)}
+.node:active{transform:translateY(5px);box-shadow:0 1px 0 var(--chip2)}
+.node.boss{background:#5b1f78;box-shadow:0 6px 0 #3a1050,0 9px 0 rgba(0,0,0,.35)}.node.boss img{position:absolute;right:-6px;top:-22px;height:66px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
+.node.cur{background:var(--gold);color:var(--ink);box-shadow:0 6px 0 var(--gold2),0 0 0 4px #fff,0 9px 0 rgba(0,0,0,.35);animation:goP 1.2s ease-in-out infinite}.node.cur b{text-shadow:none}.node.cur i{color:var(--ink);text-shadow:none}
+.node.lock{background:#3e2b1d;box-shadow:0 6px 0 #1d1016;color:#8a7a6a}.node.lock i{font-size:16px;color:#8a7a6a}.node.lock img{filter:brightness(0) opacity(.4)}
+
+/* ---------- 奶蛙吐槽 ---------- */
+#quip{position:absolute;left:24px;right:24px;bottom:calc(var(--qb,300px));z-index:7;display:flex;align-items:center;gap:12px;pointer-events:none;opacity:0;transform:translateY(30px)}
+#quip img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4));flex-shrink:0}
+#quip span{position:relative;font-size:26px;line-height:1.4;color:var(--ink);background:var(--cream);border:4px solid var(--ink);border-radius:12px;padding:12px 18px 14px;box-shadow:0 5px 0 rgba(0,0,0,.4)}
+#quip span::before{content:"";position:absolute;left:-16px;top:50%;margin-top:-10px;border:10px solid transparent;border-right:12px solid var(--ink)}
+#quip.on{animation:qIn 2.6s ease forwards}@keyframes qIn{0%{opacity:0;transform:translateY(30px)}10%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
+
+/* ---------- 背后偷袭的选择 ---------- */
+#evBtns{position:absolute;left:20px;right:20px;bottom:60px;z-index:8;display:none;gap:16px}
+#evBtns.on{display:flex;animation:boxIn .3s cubic-bezier(.3,1.5,.5,1)}
+#evBtns .btn{flex:1;font-size:40px;padding:18px 10px 20px}#evBtns small{display:block;font-size:17px;margin-top:8px;opacity:.85;line-height:1.3}
+#banner[data-k=warn] b{font-size:92px;white-space:nowrap;color:var(--gold);text-shadow:5px 5px 0 #7a4a00,10px 10px 0 rgba(0,0,0,.55)}
+.node i{font-size:26px;letter-spacing:-2px}

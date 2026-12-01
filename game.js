@@ -1,10 +1,11 @@
 /* ===================== 数字门 · 奶蛙军团 =====================
    竖屏 720×1280。一队奶蛙往前跑，左右拖动选门：+N、×N、−N、÷N、家族门。
-   路上有刀片、坑、敌人小队；终点打首领，打完剩下的奶蛙叠罗汉，叠得越高倍数越大。
+   闯关：7 个世界 × 4 关（第 4 关打首领），每个世界有自己的机关；每关随机 1~2 个突发事件。
+   无尽：打过第 2 关解锁，一关接一关，分数上排行榜。
    画面：一张 canvas 画伪 3D 的路和所有东西；按钮和弹窗用 DOM。 */
 const W=720,F=4320,ZC=6,RW=300,SPEED=15,FAR=120,HUD_H=130;
 let H=1280,HY=330;   // 高屏手机上舞台会拉长：H 最多 1600，地平线跟着往下挪
-const VER="0.1";
+const VER="0.2";
 const FAM={frog:{n:"奶蛙",img:"nw",c:"#7bd06b"},cat:{n:"奶猫",img:"ct",c:"#ff8fb1"},chick:{n:"奶鸡",img:"ck",c:"#ffd23f"},horse:{n:"奶马",img:"hr",c:"#f0a54a"}};
 const FAM_K=["frog","cat","chick","horse"];
 const FOE_IMG=["e_v_ms","e_sne","e_dga","e_hrl","e_ckb","e_hs","e_egs","e_v_ck"];
@@ -12,6 +13,35 @@ const BOSS_IMG=["xg","v_champ","v_brock","v_lava","v_snowk2","v_bdragon","bx"];
 const BOSS_N=["大肚奶蛙","奶蛙斗士","岩甲奶蛙","熔岩奶蛙","雪球大王","深渊龙蛙","奶蛙大魔王"];
 const BGS=["sky","swamp","ice","teaarena","sea","low2","gears"];
 const STACK_T=[0,5,15,30,60,100,200,400,800,1600],STACK_M=[1,1.2,1.5,2,3,4,5,7,10,15];
+
+/* ---------- 世界和关卡 ---------- */
+const LV_PER=4,CAMP_N=28;
+const WORLDS=[
+ {n:"天空遗迹",mech:null,tip:"先熟悉一下数字门"},
+ {n:"毒沼泽",mech:"mud",tip:"泥潭占半条路：踩进去会掉人、变慢"},
+ {n:"冰原",mech:"ice",tip:"地面打滑，左右移动刹不住"},
+ {n:"茶会竞技场",mech:"brawl",tip:"敌人小队特别多"},
+ {n:"深海",mech:"wave",tip:"海浪会把队伍推来推去"},
+ {n:"低语地带",mech:"dark",tip:"天黑了，门要走近才看得清"},
+ {n:"齿轮工厂",mech:"gear",tip:"门会左右滑，还有大锤砸下来"}];
+const worldOf=lv=>Math.floor(lv/LV_PER)%WORLDS.length,subOf=lv=>lv%LV_PER,isBossLv=lv=>subOf(lv)===LV_PER-1;
+const lvName=lv=>`${worldOf(lv)+1}-${subOf(lv)+1}`;
+
+/* ---------- 突发事件 ---------- */
+const EV={
+ q:{n:"问号门",d:"进去才知道是什么"},
+ flip:{n:"会变的门",d:"看准时机再进"},
+ coin:{n:"赌一把",d:"正面翻倍，反面砍半"},
+ rain:{n:"奶蛙雨",d:"左右移动去接"},
+ chest:{n:"宝箱",d:"撞开有惊喜"},
+ chase:{n:"背后偷袭",d:"冲刺甩掉，或回头打"},
+ gold:{n:"黄金时间",d:"接下来全是好门"},
+ mini:{n:"首领拦路",d:"小首领挡在路中间"}};
+const EV_INTRO={1:"q",2:"coin",3:"rain",4:"chest",5:"flip",6:"chase",9:"gold",10:"mini"};   // 闯关第几关第一次出现
+function levelEvents(lv){const pool=Object.keys(EV).filter(k=>{for(const i in EV_INTRO)if(EV_INTRO[i]===k)return +i<=lv;return false});
+ if(!pool.length)return[];const out=[];const intro=EV_INTRO[lv];if(intro)out.push(intro);
+ const want=lv<4?1:(rnd()<.55?2:1);while(out.length<want){const k=pick(pool);if(!out.includes(k))out.push(k);if(out.length>=pool.length)break}
+ return out.filter(k=>!(k==="mini"&&isBossLv(lv)))}
 
 /* ---------- 图片 ---------- */
 const IMGS={};function loadImgs(done){const ks=new Set([...Object.values(FAM).map(f=>f.img),...FOE_IMG,...BOSS_IMG]);let n=ks.size+BGS.length;const ok=()=>{if(--n<=0)done()};
@@ -22,77 +52,136 @@ const IMGS={};function loadImgs(done){const ks=new Set([...Object.values(FAM).ma
 let RND=Math.random;const rnd=()=>RND(),ri=n=>Math.floor(rnd()*n),pick=a=>a[ri(a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- 一局的状态 ---------- */
-let R=null;   // run：分数、升级、第几关
+let R=null;   // run：分数、升级、第几关、模式（camp 闯关 / endless 无尽）
 let L=null;   // level：这一关的路、奶蛙、敌人
-function newRunState(){R={lv:0,score:0,maxCrowd:0,bosses:0,gates:0,up:{start:5,horse:0,chick:0,cat:0,xb:0,pb:0,boss:1,shield:0,blade:1,stack:1},ups:[]}}
+const UP0=()=>({start:5,horse:0,chick:0,cat:0,xb:0,pb:0,boss:1,shield:0,blade:1,stack:1});
+function newRunState(mode,up){R={mode:mode||"endless",lv:0,score:0,maxCrowd:0,bosses:0,gates:0,up:Object.assign(UP0(),up||{}),ups:[]}}
 const total=c=>c.frog+c.cat+c.chick+c.horse;
 const power=c=>c.frog+c.cat+c.chick+c.horse*2;
 function capC(c){for(const k of FAM_K)c[k]=clamp(Math.floor(c[k]),0,9999999)}
 /* 损失：先掉奶蛙，再掉奶猫、奶鸡，最后才是奶马 */
 function lose(c,n,byPower){n=Math.max(0,Math.ceil(n));const out={};for(const k of FAM_K){if(n<=0)break;const per=byPower&&k==="horse"?2:1;const take=Math.min(c[k],Math.ceil(n/per));c[k]-=take;out[k]=take;n-=take*per}return out}
+const loseFrac=(c,f)=>{const n=Math.max(1,Math.ceil(total(c)*f));lose(c,n);return n};
 
+/* 会变的门：每秒在 + 和 − 之间跳 */
+const flipNeg=g=>Math.floor((L?L.t:0)*1+(g.ph||0))%2===1;
+function gateNow(g){if(g.op==="?")return g.real;if(g.flip)return flipNeg(g)?{op:"-",v:g.v}:{op:"+",v:g.v};return g}
 /* 一道门作用在奶蛙队上，返回飘字 */
-function gateApply(g,c,sim){const t0=total(c);let txt="";
+function gateApply(g0,c,sim){const g=sim&&g0.op==="?"?{op:"+",v:0}:gateNow(g0);const t0=total(c);let txt="";
  if(g.op==="+"){const v=Math.round(g.v*(1+0.5*R.up.pb));c[g.fam||"frog"]+=v;txt=`+${v}${g.fam&&g.fam!=="frog"?" "+FAM[g.fam].n:""}`}
  else if(g.op==="x"){const v=g.v+R.up.xb;for(const k of FAM_K)c[k]*=v;txt=`×${v}`}
  else if(g.op==="-"){if(!sim&&L&&L.shield>0){L.shield--;return{txt:"护盾挡住了",good:1}}lose(c,g.v);txt=`−${g.v}`}
  else if(g.op==="/"){if(!sim&&L&&L.shield>0){L.shield--;return{txt:"护盾挡住了",good:1}}for(const k of FAM_K)c[k]=Math.floor(c[k]/g.v);txt=`÷${g.v}`}
  // 奶猫：每过一道 + / × 门，额外多来几只奶蛙
- if((g.op==="+"||g.op==="x")&&c.cat>0){const b=Math.max(1,Math.floor(c.cat/5));c.frog+=b;txt+=`  奶猫 +${b}`}
+ if((g.op==="+"||g.op==="x")&&g.v>0&&c.cat>0){const b=Math.max(1,Math.floor(c.cat/5));c.frog+=b;txt+=`  奶猫 +${b}`}
+ if(g0.op==="?")txt="问号门："+txt;
  capC(c);return{txt,good:total(c)>=t0}}
-function gateLabel(g){return g.op==="+"?`+${Math.round(g.v*(1+0.5*R.up.pb))}`:g.op==="x"?`×${g.v+R.up.xb}`:g.op==="-"?`−${g.v}`:`÷${g.v}`}
-const gateGood=g=>g.op==="+"||g.op==="x";
+function gateLabel(g){if(g.op==="?")return"?";const n=gateNow(g);return n.op==="+"?`+${Math.round(n.v*(1+0.5*R.up.pb))}`:n.op==="x"?`×${n.v+R.up.xb}`:n.op==="-"?`−${n.v}`:`÷${n.v}`}
+const gateGood=g=>{if(g.op==="?")return true;const n=gateNow(g);return n.op==="+"||n.op==="x"};
 
 /* ---------- 生成一关：一边生成一边按「每次都选对」模拟，用来定敌人和首领的强度 ---------- */
-function genLevel(lv){const rows=7+Math.min(10,lv);const objs=[];let z=30;
+function genLevel(lv){const wd=worldOf(lv),mech=WORLDS[wd].mech,boss=isBossLv(lv);
+ const rows=7+Math.min(10,lv)+(boss?0:1);const objs=[];let z=30;
  const c={frog:R.up.start,cat:R.up.cat,chick:R.up.chick,horse:R.up.horse};
  const sim=g=>{const t={...c};gateApply(g,t,true);return t};
- for(let r=0;r<rows;r++){const roll=rnd();
-  if(r>1&&roll<.16){const n=Math.max(3,Math.round(power(c)*(lv<2?.2:.28+.025*Math.min(lv,12))));objs.push({type:"squad",z,n,img:pick(FOE_IMG)});lose(c,n,true);z+=26;continue}
-  if(r>0&&roll<.26){objs.push({type:"pit",z,len:5});const safe=c.chick*4;const t=total(c);if(t>safe)lose(c,(t-safe)*.5);z+=24;continue}
-  if(r>0&&roll<.38){const x=pick([-.5,0,.5]);objs.push({type:"blade",z,x,w:.32,sp:rnd()<.5?0:(.6+rnd()*.6),ph:rnd()*6});z+=22;continue}
-  // 一对门
-  const mk=good=>{if(good){const q=rnd();if(q<.42)return{op:"x",v:rnd()<.8?2:3};if(q<.62){const fam=pick(["cat","chick","horse"]);return{op:"+",v:2+ri(3)+Math.floor(lv/2),fam}}return{op:"+",v:5+ri(6)+lv*3}}
-   const q=rnd();if(q<.5)return{op:"-",v:3+ri(5)+lv*2};return{op:"/",v:rnd()<.75?2:3}};
-  const both=rnd()<.3;const a=mk(true),b=both?mk(true):mk(false);const left=rnd()<.5;
-  const g={type:"gates",z,L:left?a:b,R:left?b:a};objs.push(g);
-  const ra=sim(g.L),rb=sim(g.R);const best=power(ra)>=power(rb)?ra:rb;Object.assign(c,best);z+=30}
- const bp=power(c);const k=Math.min(.85,.5+.03*lv);
- const boss={type:"boss",z:z+20,hp:Math.max(20,Math.round(bp*k*R.up.boss>0?bp*k:20)),atk:Math.max(1,Math.round(bp*(.25+.02*Math.min(lv,15)))),img:BOSS_IMG[lv%BOSS_IMG.length],n:BOSS_N[lv%BOSS_N.length]};
- boss.hp=Math.max(20,Math.round(bp*k));boss.max=boss.hp;objs.push(boss);
- return{objs,len:boss.z,bestPower:bp}}
+ const evs=levelEvents(lv);const evAt={};const slots=[];for(let r=2;r<rows-1;r++)slots.push(r);
+ for(const k of evs){if(!slots.length)break;const r=slots.splice(ri(slots.length),1)[0];evAt[r]=k;slots.splice(0,slots.length,...slots.filter(x=>Math.abs(x-r)>1))}
+ let goldRows=0;
+ const mk=(good,lvl)=>{if(good){const q=rnd();if(q<.42)return{op:"x",v:rnd()<.8?2:3};if(q<.62){const fam=pick(["cat","chick","horse"]);return{op:"+",v:2+ri(3)+Math.floor(lvl/2),fam}}return{op:"+",v:5+ri(6)+lvl*3}}
+  const q=rnd();if(q<.5)return{op:"-",v:3+ri(5)+lvl*2};return{op:"/",v:rnd()<.75?2:3}};
+ const pushGates=(a,b,extra)=>{const left=rnd()<.5;const g=Object.assign({type:"gates",z,L:left?a:b,R:left?b:a},extra||{});
+  if(mech==="gear"&&rnd()<.45){g.mv=1;g.ph=rnd()*6}objs.push(g);
+  const ra=sim(g.L),rb=sim(g.R);const best=power(ra)>=power(rb)?ra:rb;Object.assign(c,best);z+=30;return g};
+ for(let r=0;r<rows;r++){
+  /* ---- 突发事件 ---- */
+  const ev=evAt[r];
+  if(ev==="q"){const real=rnd()<.5?{op:"x",v:3}:{op:"/",v:2};const other=rnd()<.6?mk(true,lv):{op:"+",v:3+ri(4)+lv};pushGates({op:"?",real},other,{ev});continue}
+  if(ev==="flip"){const v=10+lv*3;pushGates({op:"+",v,flip:1,ph:rnd()*2},rnd()<.5?mk(true,lv):mk(false,lv),{ev});continue}
+  if(ev==="coin"){objs.push({type:"coin",z,x:pick([-.45,.45]),ev});z+=22;continue}
+  if(ev==="rain"){const dv=Math.max(1,Math.round(total(c)*.04));let x=pick([-.5,.5]);objs.push({type:"mark",z,ev});
+   for(let i=0;i<9;i++){x=clamp(x+(rnd()-.5)*.9,-.7,.7);objs.push({type:"drop",z:z+4+i*4.5,x,v:dv,ph:rnd()*6})}c.frog+=Math.round(dv*9*.5);z+=48;continue}
+  if(ev==="chest"){objs.push({type:"chest",z,x:pick([-.55,.55]),ev});z+=22;continue}
+  if(ev==="chase"){const n=Math.max(4,Math.round(power(c)*.35));objs.push({type:"chase",z,n,img:pick(FOE_IMG),ev});lose(c,n*.6,true);z+=40;pushGates(mk(true,lv),mk(false,lv));continue}
+  if(ev==="gold"){objs.push({type:"gold",z,ev});z+=8;goldRows=4;continue}
+  if(ev==="mini"){const bp=power(c);const bi=ri(BOSS_IMG.length);const o={type:"boss",mini:1,z:z+6,hp:Math.max(10,Math.round(bp*.3)),atk:Math.max(1,Math.round(bp*.12)),img:BOSS_IMG[bi],n:"小首领 "+BOSS_N[bi],ev};o.max=o.hp;objs.push(o);lose(c,o.hp*o.atk/(bp*.9)*.9,true);z+=34;continue}
+  if(goldRows>0){goldRows--;pushGates(mk(true,lv),mk(true,lv),{gold:1});z-=6;continue}
+  /* ---- 普通的一行 ---- */
+  const roll=rnd();const sqP=mech==="brawl"?.28:.16;
+  if(r>1&&roll<sqP){const n=Math.max(3,Math.round(power(c)*(lv<2?.2:.28+.02*Math.min(lv,12))*(mech==="brawl"?.65:1)));objs.push({type:"squad",z,n,img:pick(FOE_IMG)});lose(c,n,true);z+=26;continue}
+  if(r>0&&roll<sqP+.1){if(mech==="mud"&&rnd()<.75){objs.push({type:"mud",z,len:7,side:pick([-1,1])});z+=26;continue}
+   objs.push({type:"pit",z,len:5});const safe=c.chick*4;const t=total(c);if(t>safe)lose(c,(t-safe)*.5);z+=24;continue}
+  if(r>0&&roll<sqP+.22){const x=pick([-.5,0,.5]);if(mech==="gear"&&rnd()<.6){objs.push({type:"hammer",z,x:pick([-.5,.5]),per:1.5+rnd()*.6,ph:rnd()*3});z+=24;continue}
+   objs.push({type:"blade",z,x,w:.32,sp:rnd()<.5?0:(.6+rnd()*.6),ph:rnd()*6});z+=22;continue}
+  const both=rnd()<.3;pushGates(mk(true,lv),both?mk(true,lv):mk(false,lv))}
+ const bp=power(c),bn=total(c);
+ if(boss){const k=Math.min(.7,.45+.015*lv);const bi=wd%BOSS_IMG.length;
+  const o={type:"boss",z:z+20,hp:Math.max(20,Math.round(bp*k)),atk:Math.max(1,Math.round(bp*(.22+.01*Math.min(lv,15)))),img:BOSS_IMG[bi],n:BOSS_N[bi]};o.max=o.hp;objs.push(o);
+  return{objs,len:o.z,bestPower:bp,bestN:Math.max(1,bn*.35),mech}}
+ objs.push({type:"finish",z:z+12});
+ return{objs,len:z+12,bestPower:bp,bestN:Math.max(1,bn),mech}}
 
 /* ---------- 开一关 ---------- */
-function startLevel(){const g=genLevel(R.lv);L={objs:g.objs,len:g.len,d:0,x:0,tx:0,c:{frog:R.up.start,cat:R.up.cat,chick:R.up.chick,horse:R.up.horse},
- mode:"run",shield:R.up.shield,pops:[],disp:0,shake:0,fight:null,bossFx:null,stack:null,t:0,bg:BGS[R.lv%BGS.length],dead:false,best:g.bestPower};
+function startLevel(){const g=genLevel(R.lv);L={objs:g.objs,len:g.len,d:0,x:0,tx:0,vx:0,c:{frog:R.up.start,cat:R.up.cat,chick:R.up.chick,horse:R.up.horse},
+ mode:"run",shield:R.up.shield,pops:[],disp:0,shake:0,fight:null,bossFx:null,stack:null,t:0,bg:BGS[worldOf(R.lv)],dead:false,best:g.bestPower,bestN:g.bestN,mech:g.mech,
+ push:0,goldT:0,chase:null,cheer:0,cheered:0,fast:1};
  L.disp=total(L.c);}
+const hook=(k,a,b)=>{try{if(typeof evHook==="function")evHook(k,a,b)}catch(e){}};
 
 /* ---------- 每帧推进 ---------- */
 function step(dt){if(!L)return;L.t+=dt;L.shake=Math.max(0,L.shake-dt*30);
- L.x+=(L.tx-L.x)*Math.min(1,dt*10);
+ if(L.mech==="wave"){L.push=Math.sin(L.t*.8)*.38}
+ const tgt=clamp(L.tx+L.push,-.95,.95);
+ if(L.mech==="ice"){L.vx+=(tgt-L.x)*dt*14;L.vx*=Math.pow(.18,dt);L.x=clamp(L.x+L.vx*dt,-.95,.95)}else L.x+=(tgt-L.x)*Math.min(1,dt*10);
  if(L.flash){L.flash.t+=dt;if(L.flash.t>.35)L.flash=null}L.squash=(L.squash||0)*Math.pow(.02,dt);L.camX=(L.camX||0)+((L.x*.35)-(L.camX||0))*Math.min(1,dt*4);
  const tot=total(L.c);if(R&&tot>R.maxCrowd)R.maxCrowd=tot;L.disp+=(tot-L.disp)*Math.min(1,dt*6);if(Math.abs(L.disp-tot)<.5)L.disp=tot;
+ // 彩蛋：人数第一次过 500 / 1000 / 5000 / 2 万，大家欢呼跳一下
+ const CH=[500,1000,5000,20000];if(L.cheered<CH.length&&tot>=CH[L.cheered]&&L.mode==="run"){L.cheer=1.2;hook("cheer",CH[L.cheered]);L.cheered++}
+ L.cheer=Math.max(0,L.cheer-dt);L.goldT=Math.max(0,L.goldT-dt);
  for(const p of L.pops)p.t+=dt;L.pops=L.pops.filter(p=>p.t<1.1);
- if(L.mode==="run"){const d0=L.d;L.d+=SPEED*dt*(L.fast||1);
+ if(L.mode==="run"){L.d+=SPEED*dt*(L.fast||1);
+  // 背后偷袭：敌人从后面追上来
+  if(L.chase){const C=L.chase;C.t+=dt;if(C.sprint){C.back=Math.max(-4,C.back+dt*.6)}else C.back=Math.min(-.2,C.back+dt*1.6);
+   if(!C.sprint&&C.t>=C.catchT){L.chase=null;L.fast=1;L.mode="fight";L.fight={o:{n:C.n,img:C.img,x:L.x},n:C.n,t:0,back:1};SFX.clash();hook("chaseCaught")}}
   for(const o of L.objs){if(o.done)continue;const rz=o.z-L.d;
+   if(o.ev&&!o.warned&&rz<44){o.warned=1;hook("warn",o.ev,o)}
    if(o.type==="blade"&&o.sp){o.x=Math.sin(L.t*o.sp*2+o.ph)*.55}
    if(o.type==="squad"&&rz<36){o.x=(o.x||0)+(L.x*.85-(o.x||0))*Math.min(1,dt*1.2)}
-   if(o.type==="gates"&&rz<=0){o.done=1;const side=L.x<0?o.L:o.R;o.took=L.x<0?"L":"R";const r=gateApply(side,L.c);R.gates++;L.flash={c:r.good?"#ffffff":"#e5191c",t:0};L.squash=r.good?1:-1;popW(r.txt,r.good?"good":"bad");r.good?SFX.gateGood(side.op):SFX.gateBad();if(!r.good)L.shake=6;checkDead()}
+   if(o.type==="gates"&&rz<=0){o.done=1;const sh=gShift(o);const side=L.x<sh?o.L:o.R;o.took=L.x<sh?"L":"R";const isQ=side.op==="?",isF=!!side.flip;const gn=gateNow(side);const r=gateApply(side,L.c);R.gates++;
+    L.flash={c:r.good?"#ffffff":"#3a0a1a",t:0};L.squash=r.good?1:-1;popW(r.txt,r.good?"good":"bad");SFX.gate(gn,side,L.goldT>0);if(!r.good)L.shake=6;
+    if(isQ)hook("quip","q");if(isF)hook("quip","flip");if(o.mv)hook("quip","move");
+    if(L.chase&&L.chase.sprint){L.chase=null;L.fast=1;popW("门关上了，甩掉了！","good");hook("escaped")}checkDead()}
    else if(o.type==="blade"&&rz<=0){o.done=1;if(Math.abs(L.x-o.x)<o.w+crowdR()/RW*.9){const n=Math.max(1,Math.ceil(total(L.c)*.15*R.up.blade));lose(L.c,n);popW(`刀片 −${n}`,"bad");SFX.blade();L.shake=10;checkDead()}}
+   else if(o.type==="hammer"&&rz<=0){o.done=1;if(hammerDown(o)&&Math.abs(L.x-o.x)<.5){const n=loseFrac(L.c,.22*R.up.blade);popW(`大锤 −${n}`,"bad");SFX.hammer();L.shake=16;hook("quip","hammer");checkDead()}else{popW("躲过大锤！","good")}}
    else if(o.type==="pit"&&rz<=0){o.done=1;const t=total(L.c),safe=L.c.chick*4;if(t>safe){const n=Math.ceil((t-safe)*.5);lose(L.c,n);popW(`掉坑 −${n}`,"bad");SFX.fall();L.shake=8}else{popW("奶鸡带着大家飞过去了！","good");SFX.flap()}checkDead()}
+   else if(o.type==="mud"){if(rz<=0&&rz>-o.len){const inMud=o.side<0?L.x<0:L.x>0;if(inMud){L.fast=.55;if(!o.hit){o.hit=1;const n=loseFrac(L.c,.12);popW(`陷进泥里 −${n}`,"bad");SFX.mud();hook("quip","mud");checkDead()}}else if(!L.chase)L.fast=1}
+    else if(rz<=-o.len){o.done=1;if(!L.chase)L.fast=1}}
    else if(o.type==="squad"&&rz<=1.5){o.done=1;L.mode="fight";L.fight={o,n:o.n,t:0};SFX.clash()}
-   else if(o.type==="boss"&&rz<=6){o.done=1;L.mode="boss";L.bossFx={o,hp:o.hp,t:0,acc:0};SFX.bossIn()}}}
+   else if(o.type==="coin"&&rz<=0){o.done=1;if(Math.abs(L.x-o.x)<.38){const head=Math.random()<.5;const t0=total(L.c);if(head){for(const k of FAM_K)L.c[k]*=2;capC(L.c);popW(`正面！×2`,"good");SFX.coinWin()}else{for(const k of FAM_K)L.c[k]=Math.max(k==="frog"?1:0,Math.floor(L.c[k]/2));popW(`反面…÷2`,"bad");SFX.gateBad();L.shake=8}hook("quip","coin");hook("coin",head)}}
+   else if(o.type==="drop"&&rz<=0){o.done=1;if(Math.abs(L.x-o.x)<.32){L.c.frog+=o.v;capC(L.c);o.got=1;popW(`接住 +${o.v}`,"good");SFX.catch_()}}
+   else if(o.type==="mark"&&rz<=0){o.done=1;hook("quip",o.ev)}
+   else if(o.type==="chest"&&rz<=0){o.done=1;if(Math.abs(L.x-o.x)<.4){o.open=1;hook("quip","chest");hook("chest",o)}}
+   else if(o.type==="chase"&&rz<=0){o.done=1;L.chase={n:o.n,img:o.img,t:0,catchT:2.4,back:-4};hook("quip","chase");hook("chase",o)}
+   else if(o.type==="gold"&&rz<=0){o.done=1;L.goldT=5;L.flash={c:"#ffc83d",t:0};SFX.gold();hook("quip","gold");hook("gold")}
+   else if(o.type==="finish"&&rz<=0){o.done=1;toStack()}
+   else if(o.type==="boss"&&rz<=6){o.done=1;L.mode="boss";L.bossFx={o,hp:o.hp,t:0,acc:0};SFX.bossIn();if(o.mini)hook("quip","mini")}}}
  else if(L.mode==="fight"){const F_=L.fight;F_.t+=dt;const rate=Math.max(6,F_.o.n*1.6);const k=Math.min(F_.n,rate*dt);
   const p=power(L.c);if(p<=0){L.mode="dead";return}const used=Math.min(k,p);F_.n-=used;F_.acc=(F_.acc||0)+used;if(F_.acc>=1){const q=Math.floor(F_.acc);F_.acc-=q;lose(L.c,q,true)}if(Math.random()<dt*14)SFX.hit();
-  if(total(L.c)<=0){L.mode="dead";SFX.lose();return}if(F_.n<=0.001){if(F_.acc>0.5)lose(L.c,1,true);if(total(L.c)<=0){L.mode="dead";SFX.lose();return}L.mode="run";popW("小队打赢了！","good");SFX.win2()}}
+  if(total(L.c)<=0){L.mode="dead";SFX.lose();return}if(F_.n<=0.001){if(F_.acc>0.5)lose(L.c,1,true);if(total(L.c)<=0){L.mode="dead";SFX.lose();return}L.mode="run";popW(F_.back?"打退了偷袭！":"小队打赢了！","good");SFX.win2()}}
  else if(L.mode==="boss"){const B=L.bossFx;B.t+=dt;const dps=power(L.c)*.9*R.up.boss;B.hp-=dps*dt;B.acc+=B.o.atk*dt*.9;if(B.acc>=1){const n=Math.floor(B.acc);B.acc-=n;lose(L.c,n,true)}
   if(Math.random()<dt*10)SFX.hit();
   if(total(L.c)<=0){L.mode="dead";SFX.lose();return}
-  if(B.hp<=0){B.hp=0;R.bosses++;L.mode="stack";L.stack={n:total(L.c),t:0,h:0,c:{...L.c}};SFX.bossDown();L.shake=16;popW(`打倒了 ${B.o.n}！`,"good")}}
+  if(B.hp<=0){B.hp=0;R.bosses++;SFX.bossDown();L.shake=16;popW(`打倒了 ${B.o.n}！`,"good");if(B.o.mini){L.mode="run";L.bossFx=null}else toStack()}}
  else if(L.mode==="stack"){const S=L.stack;S.t+=dt;const target=S.n;S.h=Math.min(target,S.h+Math.max(8,target*.9)*dt);
   const lvl=stackLevel(Math.floor(S.h));if(lvl!==S.lvl){S.lvl=lvl;SFX.stackUp(lvl)}
-  if(S.h>=target&&S.t>1.2&&!S.done){S.done=1;S.mult=STACK_M[stackLevel(target)]*R.up.stack;S.gain=Math.round(target*10*S.mult);R.score+=S.gain;L.mode="clear";SFX.win()}}
+  if(S.h>=target&&S.t>1.2&&!S.done){S.done=1;S.mult=STACK_M[stackLevel(target)]*R.up.stack;S.gain=Math.round(target*10*S.mult);R.score+=S.gain;
+   const ratio=target/L.bestN;S.stars=ratio>=.8?3:ratio>=.4?2:1;L.mode="clear";SFX.win()}}
 }
+function toStack(){L.mode="stack";L.fast=1;L.chase=null;L.stack={n:total(L.c),t:0,h:0,c:{...L.c}}}
+/* 背后偷袭的两个选择 */
+function chaseSprint(){const C=L&&L.chase;if(!C||C.sprint)return;C.sprint=1;L.fast=1.9;const n=loseFrac(L.c,.1);popW(`冲刺！累倒 ${n} 只`,"bad");checkDead()}
+function chaseFight(){const C=L&&L.chase;if(!C||C.sprint)return;L.chase=null;L.fast=1;const n=Math.max(1,Math.round(C.n*.6));L.mode="fight";L.fight={o:{n,img:C.img,x:L.x},n,t:0,back:1};SFX.clash();popW("回头打！","good")}
+const gShift=o=>o.mv?Math.sin(L.t*1.3+o.ph)*.45:0;
+const hammerDown=o=>((L.t+o.ph)%o.per)/o.per>.55;
 function stackLevel(n){let i=0;while(i+1<STACK_T.length&&n>=STACK_T[i+1])i++;return i}
 function checkDead(){if(total(L.c)<=0){L.mode="dead";SFX.lose()}}
 function popW(t,cls){L.pops.push({t:0,txt:t,cls,x:L.x});L.squash=cls==="good"?1:-1}
@@ -101,4 +190,4 @@ function crowdR(){const n=Math.min(70,Math.max(1,Math.round(L.disp)));return 26+
 /* ---------- 投影 ---------- */
 const pY=z=>HY+F/(z+ZC),pS=z=>ZC/(z+ZC),pX=(x,z)=>W/2+(x-((L&&L.camX)||0))*RW*pS(z);
 
-if(typeof module!=="undefined")module.exports={get R(){return R},get L(){return L},newRunState,startLevel,step,total,power,gateApply,genLevel,setRnd:f=>RND=f};
+if(typeof module!=="undefined")module.exports={get R(){return R},get L(){return L},newRunState,startLevel,step,total,power,gateApply,genLevel,setRnd:f=>RND=f,chaseFight,chaseSprint,gateNow,gShift,hammerDown};
