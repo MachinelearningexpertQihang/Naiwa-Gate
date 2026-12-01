@@ -36,6 +36,8 @@ SFX.gate=(g,orig,gold)=>{const d=orig.op==="?"?.16:0;
  else if(g.op==="-"){sx("thud",.65,.95,d);tone(330,.22,"square",.045,160,d)}
  else if(g.op==="/"){sx("glass",.55,.9,d);[440,370,311,262].forEach((f,i)=>tone(f,.18,"square",.04,null,d+i*.08));tone(110,.5,"sawtooth",.05,55,d)}};
 /* 队伍壮大 / 缩小：变化越大，声音越多越响 */
+SFX.thunder=()=>{const c=AU.ctx;if(!c)return;noise(c.currentTime,.9,.55,"lowpass",900,.7,90);tone(60,1,"sine",.5,30);sx("glass",.4,.6)};
+SFX.surge=()=>{const c=AU.ctx;if(!c)return;noise(c.currentTime,1.6,.25,"lowpass",600,.8,2400);sx("whoosh",.5,.6)};
 SFX.merge=()=>{[392,523,659,784,1047].forEach((f,i)=>tone(f,.14,"triangle",.08,null,i*.05));tone(110,.5,"sine",.35,55);sx("gem",.7,.8,.05);sx("laugh",.5,.8,.2)};
 SFX.split=()=>{for(let i=0;i<5;i++)snap(i*.03,.3,2200-i*200);tone(500,.25,"triangle",.05,250)};
 SFX.size=r=>{if(r>1){const n=Math.min(10,2+Math.round(Math.log2(r)*3));for(let i=0;i<n;i++){snap(.08+i*.035,.18,1800+i*260);tone(600*Math.pow(1.12,i),.07,"triangle",.035,null,.08+i*.035)}if(r>=2.5)sx("laugh",.45,1.45,.2)}
@@ -75,9 +77,9 @@ function titleScreen(){MU.run=false;demo();PAUSED=false;$("#hud").classList.remo
  <div class="tGates"><span class="gg">+10</span><span class="gg">×2</span><span class="gr">÷2</span></div>
  <button class="btn gold big tGo" id="tGo">${st?"闯关":"出发！"}</button>
  <div class="tBest">${st?`<span>闯关<b>★ ${st}</b></span><span>无尽最高<b>${endlessOpen()?(MT.best||0).toLocaleString():"未解锁"}</b></span>`:`<span class="first">左右拖动，带奶蛙穿过数字门</span>`}</div>
- ${endlessOpen()?`<div class="tRow"><button class="btn sm" id="tEnd">无尽模式</button><button class="btn sm" id="tDay">每日挑战</button></div>`:""}<div class="tRow"><button class="btn dark sm" id="tAch">成就</button><button class="btn dark sm" id="tRank">排行榜</button><button class="btn dark sm" id="tSet">设置</button></div><div class="tVer">v${VER}</div></div>`,"title");
+ ${endlessOpen()?`<div class="tRow"><button class="btn sm" id="tEnd">无尽模式</button><button class="btn sm" id="tDay">每日挑战</button></div>`:""}<div class="tRow"><button class="btn dark sm" id="tHat">换装</button><button class="btn dark sm" id="tAch">成就</button><button class="btn dark sm" id="tRank">排行榜</button><button class="btn dark sm" id="tSet">设置</button></div><div class="tVer">v${VER}</div></div>`,"title");
  $("#tGo").onclick=()=>{au();SFX.click();st?mapScreen():playCamp(0)};$("#tSet").onclick=()=>{au();settings()};$("#tRank").onclick=()=>{au();SFX.click();rankScreen()};
- if($("#tEnd"))$("#tEnd").onclick=()=>{au();SFX.click();startEndless()};if($("#tDay"))$("#tDay").onclick=()=>{au();SFX.click();dailyBox()};$("#tAch").onclick=()=>{au();SFX.click();achScreen()}}
+ if($("#tEnd"))$("#tEnd").onclick=()=>{au();SFX.click();startEndless()};if($("#tDay"))$("#tDay").onclick=()=>{au();SFX.click();dailyBox()};$("#tAch").onclick=()=>{au();SFX.click();achScreen()};$("#tHat").onclick=()=>{au();SFX.click();achScreen("h")}}
 /* ---------- 选关地图：7 个世界，每个 4 关 ---------- */
 function mapScreen(){MU.run=false;demo();PAUSED=false;$("#hud").classList.remove("on");evBtns(false);bgm("shop");const unl=campUnl(),eo=endlessOpen();
  const node=lv=>{const w=worldOf(lv),j=subOf(lv),lock=lv>unl,st=MT.stars[lv]||0,boss=isBossLv(lv);
@@ -94,37 +96,51 @@ function playCamp(lv){newRunState("camp",MT.cup);R.lv=lv;MT.runs++;saveMeta();go
 function startEndless(){newRunState("endless");MT.runs++;saveMeta();go()}
 function startRun(){R&&R.mode==="camp"?playCamp(R.lv):startEndless()}
 let OVHTML=null;function gameOverShown(){if(OVHTML){const o=$("#ov");o.className="on over";o.innerHTML=OVHTML;$$(".ovBtns button").forEach(b=>{const id=b.id;b.onclick=()=>{SFX.click();if(id==="oAgain")R.mode==="daily"?startDaily():startEndless();else if(id==="oShare")sharePoster("run",gameOverShown);else titleScreen()}})}}
-function go(){MU.run=true;startLevel();SHOWN=null;closeOv();evBtns(false);$("#hud").classList.add("on");const boss=isBossLv(R.lv),wd=WORLDS[worldOf(R.lv)];
+function go(){MU.run=true;startLevel();SHOWN=null;closeOv();evBtns(false);$("#hud").classList.add("on");const boss=isBossLv(R.lv),wd=WORLDS[L.wd];
  $("#hProg .flag").textContent=boss?"首领":"终点";
  const evs=[...new Set(L.objs.filter(o=>o.ev).map(o=>EV[o.ev].n))];
- const sub=boss?`首领：${L.objs[L.objs.length-1].n}`:(subOf(R.lv)===0&&wd.mech?wd.tip:evs.length?`小心：${evs.join("、")}`:R.lv?"":"左右拖动，选好门");
- banner(R.mode==="camp"?`${lvName(R.lv)}${boss?" 首领关":""}`:`${R.mode==="daily"?"每日":"无尽"} 第 ${R.lv+1} 关`,sub);bgm(boss?(worldOf(R.lv)===6?"final":"boss"):R.mode==="endless"&&R.lv%2?"endless":WORLD_BGM[worldOf(R.lv)]);
+ const wxs=L.wx?`${WX[L.wx].n}：${WX[L.wx].d}`:"";const sub=boss?`首领：${L.objs[L.objs.length-1].n}${L.wx?" · "+WX[L.wx].n:""}`:(wxs||(R.mode!=="camp"&&wd.mech?wd.n+"："+wd.tip:subOf(R.lv)===0&&wd.mech?wd.tip:evs.length?`小心：${evs.join("、")}`:R.lv?"":"左右拖动，选好门"));
+ banner(R.mode==="camp"?`${lvName(R.lv)}${boss?" 首领关":""}`:`${R.mode==="daily"?"每日":"无尽"} 第 ${R.lv+1} 关`,sub);bgm(boss?(L.wd===6?"final":"boss"):R.mode!=="camp"&&R.lv%3===2?"endless":WORLD_BGM[L.wd]);
  if(L.goldFrog){const l0=L;setTimeout(()=>{if(L===l0){if(MT.quip.goldf)popW("金奶蛙在队里！","good");else quipOnce("goldf")}},1500)}
  if(wd.mech&&["ice","wave","dark"].includes(wd.mech)){const l0=L;setTimeout(()=>{if(L===l0&&L.mode==="run")quipOnce(wd.mech)},2200)}
+ if(L.wx){const l0=L;setTimeout(()=>{if(L===l0&&L.mode==="run")quipOnce("wx_"+L.wx)},3600)}
  if(!MT.hint){MT.hint=1;saveMeta();PAUSED=true;ov(`<div class="box hint"><h2>怎么玩</h2><p>手指在屏幕上<b>左右拖</b>，带着奶蛙穿过数字门。</p><p><span class="gd">蓝门</span>是好门（+、×），<span class="bd">粉门</span>是坏门（−、÷）。</p>
   <p><b>奶猫</b>：过好门多拉几只　<b>奶鸡</b>：带大家飞过坑（1 只带 3 只）　<b>奶马</b>：打架一只顶两只</p><p>躲开刀片，打赢小队，跑到终点<b>叠罗汉</b>，叠得越高分越多。每个世界第 4 关打首领。</p><button class="btn gold" id="hOk">开跑</button></div>`);$("#hOk").onclick=()=>{closeOv();PAUSED=false}}}
 /* 每个世界自己的曲子（1.1：整体提速 + 跑酷时多一层鼓和琶音） */
 const WORLD_BGM=["sky","forest","ice","castle","sea","void","desert"];
 try{const BPM={sky:128,forest:124,ice:116,castle:150,sea:112,void:116,desert:138,endless:146,play:128,boss:150,final:160,title:96,shop:108};for(const k in BPM)if(TRK[k])TRK[k].bpm=BPM[k]}catch(e){}
 MU.run=false;MU.hype=false;
-{const _m=muStep;muStep=function(T,P,st,t,sd){_m(T,P,st,t,sd);if(!MU.run||(T.bar||8)!==8)return;const bar=Math.floor(st/8)%8,s=st%8;const C=T.ch[bar],tn=CHQ[C[1]].map(i=>C[0]+i);
-  // 跑步鼓：四拍底鼓 + 十六分踩镲（第 8 小节加花）
-  if(s%2===0)kick(t,.26);hat(t,s%2?.016:.024);hat(t+sd/2,.011);if(bar===7&&s>=6)snare(t+sd/2,.09);
-  // 快速琶音
-  const ar=[0,1,2,1,0,2,1,2];note("pizzicato_strings",tn[ar[s]%tn.length]+24,t,sd*.55,MU.hype?.2:.13,.1);
-  // 黄金时间 / 连对 10+：再叠一层亮的
-  if(MU.hype){note("kalimba",tn[(s>>1)%tn.length]+36,t,sd*.9,.16,.25);if(s%4===0)note("music_box",tn[2]+36,t,sd*2,.12,.3)}}}
-{const _s=muSwitch;muSwitch=function(){_s();MU.loop=1}}   // 第一遍就把第二层乐器加上
+/* 跑酷曲：4 段一轮（约一分钟才重复）——A / A+第二乐器 / B 段升两个半音 / 间奏后再冲上去
+   再加一条推着走的贝斯和反拍军鼓，更燃 */
+{const _sp=samp;samp=function(i,m,...a){return _sp(i,m+(MU.tr||0),...a)};const _sy=syn;syn=function(f,...a){return _sy(f*Math.pow(2,(MU.tr||0)/12),...a)}}
+{const _m=muStep;muStep=function(T,P,st,t,sd){if(!MU.run||(T.bar||8)!==8){MU.tr=0;return _m(T,P,st,t,sd)}
+  const bar=Math.floor(st/8)%8,s=st%8,sec=MU.loop%4;const brk=sec===3&&bar<4;
+  MU.tr=sec===2?2:0;_m(T,P,st,t,sd);
+  const C=T.ch[bar],tn=CHQ[C[1]].map(i=>C[0]+i),R0=C[0]-12;
+  if(brk){if(s===0)kick(t,.2);if(bar===3){nz(t,sd,.02+s*.012,2000+s*900);if(s>=4)snare(t,.05+s*.015)}MU.tr=0;return}
+  // 鼓：四拍底鼓 + 反拍军鼓 + 十六分踩镲；每段最后一小节加花
+  if(s%2===0)kick(t,.3);if(s===2||s===6)snare(t,sec===2?.13:.1);hat(t,s%2?.016:.026);hat(t+sd/2,.011);
+  if(bar===7&&s>=4){snare(t+sd/2,.07+s*.01);if(s===7)tom(t,180,.25)}
+  if(sec===0&&bar===0&&s===0)samp("timpani",45,t,1.2,.3,.2);
+  // 推着走的贝斯（八分音符，跳八度）
+  note("acoustic_bass",(s%2?R0+12:R0),t,sd*.85,.3,0);
+  // 琶音
+  const ar=[0,1,2,1,0,2,1,2];note("pizzicato_strings",tn[ar[s]%tn.length]+24,t,sd*.55,(MU.hype?.2:.13)*(sec===2?1.2:1),.1);
+  // B 段和最后一段：再来一条高音对位
+  if(sec===2||sec===0)if(s%2===0)note("kalimba",tn[(s>>1)%tn.length]+36,t,sd*.9,.12,.25);
+  if(MU.hype){note("music_box",tn[(s+1)%tn.length]+36,t,sd*1.5,.13,.3)}
+  MU.tr=0}}
+   // 第一遍就把第二层乐器加上
 /* ---------- 突发事件、彩蛋 ---------- */
 const QUIP={q:"问号门？开盲盒咯！",flip:"这门怎么还会变脸？？",coin:"奶蛙的命运，交给一枚硬币",rain:"天上掉奶蛙啦！张嘴接！",chest:"宝箱！里面不会是奶鼠吧",chase:"后面有人！！快跑！",gold:"金光闪闪，全是好门！",mini:"谁在路中间站着？？",
- mud:"鞋都陷进泥里了……",merge:"一千只奶蛙抱成一团，合成了一只大奶蛙！",goldf:"队里混进一只金奶蛙！护送它到终点，分数翻倍！",skill:"首领要放技能了！看红区，躲到另一边！",combo:"连对了！一直选好门，过关分数越滚越高！",hammer:"谁在这放的锤子？？",wave:"浪好大，站稳！",dark:"好黑……门上写的啥？",ice:"地好滑，刹不住车！",move:"门自己会跑？？"};
+ mud:"鞋都陷进泥里了……",wx_wind:"风好大！看到箭头就往反方向顶！",wx_rain:"下大雨了，路好滑……",wx_fog:"大雾！门要走近了才看得见",wx_thunder:"打雷了！黄色的区域会被劈，快躲开",wx_snow:"好冷，腿都冻僵了，走不快",wx_heat:"好热……奶蛙要晒化了，快跑！",merge:"一千只奶蛙抱成一团，合成了一只大奶蛙！",goldf:"队里混进一只金奶蛙！护送它到终点，分数翻倍！",skill:"首领要放技能了！看红区，躲到另一边！",combo:"连对了！一直选好门，过关分数越滚越高！",hammer:"谁在这放的锤子？？",wave:"大浪会把大家往一边冲，看箭头提前往回顶！",dark:"好黑……门上写的啥？",ice:"地好滑，刹不住车！",move:"门自己会跑？？"};
 function quipOnce(k){if(MT.quip[k]||!QUIP[k])return;MT.quip[k]=1;saveMeta();quip(QUIP[k])}
 let QT=0;function quip(t,img){const q=$("#quip");q.innerHTML=`<img src="img/${img||"nw"}.webp"><span>${t}</span>`;q.classList.remove("on");void q.offsetWidth;q.classList.add("on");clearTimeout(QT);QT=setTimeout(()=>q.classList.remove("on"),2600)}
 function evBtns(on){const e=$("#evBtns");if(!e)return;e.className=on?"on":"";if(!on)return;e.innerHTML=`<button class="btn gold" id="eSp">冲刺！<small>累倒 10%，冲过下一道门就甩掉</small></button><button class="btn" id="eFi">回头打！<small>趁它没站稳，只有六成战力</small></button>`;
  $("#eSp").onpointerdown=e=>{e.stopPropagation();chaseSprint();SFX.click();evBtns(false)};$("#eFi").onpointerdown=e=>{e.stopPropagation();chaseFight();evBtns(false)}}
 function chestReward(o){const r=Math.random();
  if(r<.45){const cnt={};for(const x of R.ups)cnt[x]=(cnt[x]||0)+1;const pool=UPS.filter(u=>!u.max||(R.up[u.k]===undefined)||(cnt[u.k]||0)<u.max);const u=pool[Math.floor(Math.random()*pool.length)];
-  u.f(R.up);R.ups.push(u.k);const now={start:["frog",5],horse:["horse",3],chick:["chick",3],cat:["cat",5]}[u.k];if(now){L.c[now[0]]+=now[1]}if(u.k==="shield")L.shield++;
+  u.f(R.up);R.ups.push(u.k);const now={start:["frog",5],horse:["horse",3],chick:["chick",3],cat:["cat",5]}[u.k];if(now){L.c[now[0]]+=now[1]}if(u.k==="shield")L.shield++;if(u.k==="twin")for(const k of FAM_K)L.c[k]=Math.round(L.c[k]*1.5);
   popW(`${u.n} 加入！`,"good");quip(`宝箱里是「${u.n}」！${R.mode==="camp"?"这一关帮你":"这一局都帮你"}：${u.d}`,u.img);SFX.gold();return}
  if(r<.8){const fam=["cat","chick","horse"][Math.floor(Math.random()*3)];const n=Math.max(5,Math.round(total(L.c)*.25));L.c[fam]+=n;popW(`+${n} ${FAM[fam].n}`,"good");SFX.coinWin();return}
  const sc=Math.round(800+R.lv*400);R.score+=sc;popW(`宝箱：+${sc.toLocaleString()} 分`,"good");SFX.coinWin()}
@@ -141,6 +157,7 @@ function evHook(k,a,b){if(!L||L.demo)return;
  else if(k==="comboBreak"){popW(`连对断了（${a}）`,"bad");tone(400,.25,"sawtooth",.05,180)}
  else if(k==="merge"){const gi=Math.floor(a/10),bi=a%10;popW(gi?`合体！巨型奶蛙 ×${gi}`:`合体！大奶蛙 ×${bi}`,"good");SFX.merge();L.shake=10;quipOnce("merge")}
  else if(k==="split"){SFX.split()}
+ else if(k==="surge"){SFX.surge()}else if(k==="gust"){sx("whoosh",.55,.7);noise(AU.ctx?AU.ctx.currentTime:0,1.2,.12,"bandpass",800,1.5,1600)}
  else if(k==="goldLost"){SFX.gateBad();quip("金奶蛙没了……下一关再找它","nw")}}
 function banner(t,sub,cls){const b=$("#banner");b.dataset.k=cls||"";b.innerHTML=`<b>${t}</b><small>${sub||""}</small>`;b.classList.remove("on");void b.offsetWidth;b.classList.add("on")}
 function levelClear(){if(!L||L.mode!=="clear")return;L.panelOff=1;evBtns(false);
@@ -151,7 +168,7 @@ function starsHtml(n,anim){return `<div class="stars">${[0,1,2].map(i=>`<i class
 function campClear(lv,S,first,unlockEnd){const last=lv>=CAMP_N-1;
  const head=`<div class="upHead"><small>${WORLDS[worldOf(lv)].n}</small><h2>${lvName(lv)} 过关！</h2>${starsHtml(S.stars,1)}<div class="upStat"><span>叠了<b>${S.n.toLocaleString()}</b>只</span><span>倍数<b>×${+S.mult.toFixed(2)}</b></span><span>得分<b class="cu" data-v="${S.gain}">0</b></span></div>${bonusHtml(S)}
   ${S.stars<3?`<p class="stTip">剩下的奶蛙越多星越多，回来重打能补星</p>`:""}${unlockEnd?`<p class="unl">无尽模式解锁了！可以冲排行榜了</p>`:""}${last?`<p class="unl">全部通关！你是奶蛙军团总司令</p>`:""}</div>`;
- if(first&&!last){const cnt={};for(const x of MT.cups)cnt[x]=(cnt[x]||0)+1;const pool=UPS.filter(u=>!u.max||(cnt[u.k]||0)<u.max);const ch=[];while(ch.length<3&&pool.length)ch.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+ if(first&&!last){const cnt={};for(const x of MT.cups)cnt[x]=(cnt[x]||0)+1;const ch=drawOffer(cnt,Math.random,MT.lastOffer);MT.lastOffer=ch.map(u=>u.k);
   ov(`<div class="upBox">${head}<p class="upTip">挑一个伙伴，永久加入你的队伍</p>${cardRow(ch,cnt)}</div>`,"up");countUp($(".upStat .cu"));
   $$(".upC").forEach(b=>b.onclick=()=>{const u=ch[+b.dataset.i];b.classList.add("pick");u.f(MT.cup=Object.assign(UP0(),MT.cup));MT.cups.push(u.k);saveMeta();SFX.win2();setTimeout(()=>playCamp(lv+1),320)});window.__UPS=ch;return}
  ov(`<div class="upBox">${head}<div class="upBtns">${last?"":`<button class="btn gold big" id="cNext">下一关</button>`}<button class="btn" id="cAgain">再打一次</button><button class="btn dark" id="cMap">地图</button><button class="btn dark" id="cShare">晒战绩</button></div></div>`,"up");$("#cShare").onclick=()=>{SFX.click();sharePoster("camp",mapScreen)};countUp($(".upStat .cu"));
@@ -168,8 +185,31 @@ const UPS=[
  {k:"boss",n:"不灭的斗士",img:"v_champ",r:"R",d:"打首领的伤害 +20%",f:u=>u.boss=+(u.boss+.2).toFixed(2)},
  {k:"shield",n:"盾斗士",img:"v_shielder",r:"R",d:"每关第一道坏门不算数",f:u=>u.shield+=1,max:2},
  {k:"blade",n:"铁皮骑士",img:"kn",r:"R",d:"刀片少砍一半",f:u=>u.blade=+(u.blade*.5).toFixed(3),max:2}];
-const RAR={C:"普通",R:"稀有"};
-function upgradePick(){const S=L.stack;const cnt={};for(const x of R.ups)cnt[x]=(cnt[x]||0)+1;const pool=UPS.filter(u=>!u.max||(cnt[u.k]||0)<u.max);const ch=[];const rr=R.mode==="daily"?rnd:Math.random;while(ch.length<3&&pool.length){ch.push(pool.splice(Math.floor(rr()*pool.length),1)[0])}
+UPS.push(
+ {k:"echo",n:"回声奶蛙",img:"n4",r:"R",d:"每过 5 道好门，那道门再生效一次（+ 门减半）",f:u=>u.echo=1,max:1},
+ {k:"magnet",n:"接蛙手",img:"xc",r:"C",d:"奶蛙雨、宝箱的接取范围变成两倍",f:u=>u.magnet=1,max:1},
+ {k:"lucky",n:"欧皇奶鸡",img:"ckr",r:"R",d:"硬币正面、问号门开出 ×3 的几率变成 70%",f:u=>u.lucky=1,max:1},
+ {k:"slow",n:"时停奶猫",img:"ctar",r:"R",d:"会变的门、会滑的门、大锤都变慢",f:u=>u.slow=1,max:1},
+ {k:"charge",n:"白马冲锋",img:"hrw",r:"C",d:"撞小队时，敌人少四分之一",f:u=>u.charge=1,max:1},
+ {k:"alarm",n:"预言奶蛙",img:"m6",r:"C",d:"首领技能提前 0.6 秒亮红区",f:u=>u.alarm=1,max:1},
+ {k:"cash",n:"招财金蛋",img:"egj",r:"C",d:"过关得分 +25%",f:u=>u.cash+=1,max:2},
+ {k:"combo2",n:"连击大师",img:"n1",r:"R",d:"连对加分翻倍：每连对一次 +10%",f:u=>u.combo2=1,max:1},
+ {k:"revive",n:"死神朋友",img:"v_mhood",r:"E",d:"全军覆没时复活一次（每关一次）",f:u=>u.revive=1,max:1},
+ {k:"twin",n:"双胞胎奶蛙",img:"xs",r:"E",d:"每关开局，全队人数 ×1.5",f:u=>u.twin=1,max:1},
+ {k:"thrift",n:"抠门奶猫",img:"ctcc",r:"C",d:"− 门只减一半",f:u=>u.thrift=1,max:1},
+ {k:"goldk",n:"金鸡饲养员",img:"ckg",r:"C",d:"金奶蛙出现的几率翻倍",f:u=>u.goldk=1,max:1},
+ {k:"mirror",n:"恶魔契约",img:"dm",r:"R",d:"每道坏门有 25% 几率不算数",f:u=>u.mirror=1,max:1},
+ {k:"vamp",n:"吸血奶蛙",img:"bx",r:"R",d:"撞飞一队敌人，抓回其中 20% 变成自己人",f:u=>u.vamp=1,max:1},
+ {k:"rage",n:"怒笑奶蛙",img:"n3",r:"C",d:"每次掉人后，下一道好门效果 +50%",f:u=>u.rage=1,max:1},
+ {k:"rain",n:"雨神奶马",img:"hra",r:"C",d:"每关一定会下一场奶蛙雨",f:u=>u.rain=1,max:1});
+for(const u of UPS)if(["start","horse","chick","cat","stack","boss"].includes(u.k)&&!u.max)u.max=4;
+const RAR={C:"普通",R:"稀有",E:"史诗"};
+/* 抽三张：按稀有度加权；已经有的、上次刚出现过的都很难再抽到 */
+function drawOffer(cnt,rr,last){rr=rr||Math.random;last=last||[];const pool=UPS.filter(u=>!u.max||(cnt[u.k]||0)<u.max);const ch=[];
+ const w=u=>({C:1,R:.6,E:.22}[u.r])*(cnt[u.k]?.3:1)*(last.includes(u.k)?.25:1);
+ while(ch.length<3&&pool.length){const tot=pool.reduce((a,u)=>a+w(u),0);let x=rr()*tot,i=0;for(;i<pool.length-1;i++){x-=w(pool[i]);if(x<=0)break}ch.push(pool.splice(i,1)[0])}
+ return ch}
+function upgradePick(){const S=L.stack;const cnt={};for(const x of R.ups)cnt[x]=(cnt[x]||0)+1;const ch=drawOffer(cnt,R.mode==="daily"?rnd:Math.random,R.lastOffer);R.lastOffer=ch.map(u=>u.k);
  ov(`<div class="upBox"><div class="upHead"><small>${R.mode==="daily"?"每日":"无尽"} 第 ${R.lv} 关</small><h2>过关！</h2><div class="upStat"><span>叠了<b>${S.n.toLocaleString()}</b>只</span><span>倍数<b>×${+S.mult.toFixed(2)}</b></span><span>得分<b class="cu" data-v="${S.gain}">0</b></span></div>${bonusHtml(S)}</div>
  <p class="upTip">挑一个伙伴，这一局一直帮你</p>${cardRow(ch,cnt)}</div>`,"up");
  countUp($(".upStat .cu"));
@@ -209,6 +249,7 @@ function botStep(){if(L&&L.mode==="boss"&&L.bossFx&&L.bossFx.tele){L.tx=clamp(-L
  const md=near.find(o=>o.type==="mud"&&o.z-L.d<10);if(md)tx=md.side<0?.5:-.5;
  const hm=near.find(o=>o.type==="hammer"&&o.z-L.d<12);if(hm&&Math.abs(tx-hm.x)<.55)tx=hm.x>0?-.5:.5;
  const bl=near.find(o=>o.type==="blade"&&o.z-L.d<12);if(bl&&Math.abs(tx-bl.x)<bl.w+.25)tx=bl.x>0?bl.x-.7:bl.x+.7;
+ if(L.bolt&&L.bolt.t<.95)tx=-L.bolt.side*.5;
  L.tx=clamp(tx-L.push,-.9,.9)}
 
 addEventListener("load",()=>{fit();CTX=$("#cv").getContext("2d");bindInput();$("#hPause").onclick=pause;loadImgs(()=>{titleScreen();sndAuto()});requestAnimationFrame(loop)});

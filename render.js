@@ -50,7 +50,7 @@ function draw(){const C=CTX;if(!C)return;if(!L){C.fillStyle=INK;C.fillRect(0,0,W
  if(L.combo>=3&&L.mode==="run"&&!L.demo){const k=Math.min(1,L.combo/12);const fs=48+Math.round(k*24);ptext(g,`连对 ×${L.combo}`,W-24,HUD_H+90,fs,L.combo>=10?"#ff8fd8":GOLD,INK,"right")}
  if(L.goldFrog&&L.mode==="run")ptext(g,"金奶蛙在队里：到终点分数 ×2",24,HUD_H+90,26,GOLD,INK,"left");
  if(L.frozen>0&&L.mode==="boss")ptext(g,`冻住了 ${Math.ceil(L.frozen)}`,W/2,pY(0)+70,40,"#bfe6ff",INK);
- if(L.mech==="wave"&&Math.abs(L.push)>.12&&L.mode==="run"){const dir=L.push>0?"→":"←";ptext(g,`海浪 ${dir}${dir}`,W/2+(L.push>0?120:-120),pY(0)+90,40,"#bfe6ff",INK)}
+ drawWx(g);
  if(L.goldT>0)drawGoldTime(g);
  drawPops(g);
  if(L.flash){const a=1-L.flash.t/.35;g.globalAlpha=.3*a;g.fillStyle=L.flash.c;g.fillRect(0,0,W,H);g.globalAlpha=1}
@@ -105,7 +105,7 @@ function famCol(k){const c=FAM[k].c;return[c,"rgba(255,255,255,.6)","rgba(0,0,0,
 const gateKind=gt=>gt.op==="?"?"q":gt.fam&&gt.fam!=="frog"?"fam":gateGood(gt)?"good":"bad";
 function drawGates(g,o,rz){if(rz<-2)return;const s=pS(rz),y=pY(rz),h=360*s,off=(L.camX||0)*RW*s;const pulse=1+Math.sin(L.t*6)*.04;
  for(const side of ["L","R"]){const gt=o[side];if(o.done)continue;
-  const cx=W/2-off,mid=cx+gShift(o)*RW*s;const x0=side==="L"?cx-RW*1.0*s:mid+10*s,x1=side==="L"?mid-10*s:cx+RW*1.0*s;const hid=L.mech==="dark"&&rz>24;let kind=hid?"dark":gateKind(gt);const C=kind==="fam"?famCol(gt.fam):GC[kind];
+  const cx=W/2-off,mid=cx+gShift(o)*RW*s;const x0=side==="L"?cx-RW*1.0*s:mid+10*s,x1=side==="L"?mid-10*s:cx+RW*1.0*s;const hid=(L.mech==="dark"&&rz>24)||(L.wx==="fog"&&rz>19);let kind=hid?"dark":gateKind(gt);const C=kind==="fam"?famCol(gt.fam):GC[kind];
   // 木柱子
   g.fillStyle="#4a3424";g.fillRect(x0,y-h*.66,12*s,h*.66);g.fillRect(x1-12*s,y-h*.66,12*s,h*.66);g.fillStyle=INK;g.fillRect(x0,y-h*.66,4*s,h*.66);g.fillRect(x1-4*s,y-h*.66,4*s,h*.66);
   // 门帘：半透明色块
@@ -216,7 +216,7 @@ let DARK=null;function drawDark(g){const cx=pX(L.x,0),cy=pY(0)-80;if(!DARK||DARK
 
 /* 首领技能预警：半边路红区，倒计时 */
 function drawTele(g,T){const k=T.t/T.dur;const zN=-3,zF=40,off=(L.camX||0);const sN=pS(zN),sF=pS(zF),yN=pY(zN),yF=pY(zF);const cN=W/2-off*RW*sN,cF=W/2-off*RW*sF;
- const a=T.side<0?-1.1:0,b=T.side<0?0:1.1;g.globalAlpha=.25+.35*(Math.floor(T.t*10)%2);g.fillStyle=T.kind==="freeze"?"#7cc0ff":T.kind==="heal"?"#8ad08a":MULT;
+ const a=T.side<0?-1.1:0,b=T.side<0?0:1.1;g.globalAlpha=.25+.35*(Math.floor(T.t*10)%2);g.fillStyle=T.kind==="freeze"?"#7cc0ff":T.kind==="heal"?"#8ad08a":T.kind==="bolt"?GOLD:MULT;
  quad(g,cF+RW*a*sF,cF+RW*b*sF,yF,cN+RW*a*sN,cN+RW*b*sN,yN);g.globalAlpha=1;
  const x=W/2+(T.side*.55-off)*RW*pS(2);ptext(g,`${T.n}！`,x,pY(2)-260,56,"#fff",INK);ptext(g,"快躲到另一边",x,pY(2)-200,30,GOLD,INK);
  g.fillStyle=INK;g.fillRect(x-80,pY(2)-180,160,14);g.fillStyle=GOLD;g.fillRect(x-80,pY(2)-180,160*(1-k),14)}
@@ -234,3 +234,16 @@ function drawHat(g,img,x,y,sz,id){id=id||HAT_ON;const hc=hatCanvas(id);if(!hc)re
 function drawFly(g){if(!L.fly)return;for(const f of L.fly){const sp=sprite(f.img,f.foe?MULT:null);if(!sp)continue;const a=f.big?Math.min(1,(2.2-f.t)*2):Math.min(1,(1.4-f.t)*3);
  g.globalAlpha=Math.max(0,a);g.save();g.translate(f.x,f.y);g.rotate(Math.round(f.r*4)/4);g.drawImage(sp,-f.sz/2,-f.sz/2,f.sz,f.sz);if(HAT_ON&&!f.foe&&!f.big)drawHat(g,f.img,-f.sz/2,-f.sz/2,f.sz);g.restore();
  if(f.big&&f.t<1.2){ptext(g,"撞飞！",f.x,f.y-f.sz*.55,64,GOLD,INK)}}g.globalAlpha=1}
+
+/* ---------- 天气和海浪 ---------- */
+const DROPS=[...Array(70)].map(()=>({x:Math.random()*720,y:Math.random()*1600,v:.7+Math.random()*.6}));
+function drawWx(g){const wx=L.wx;if(L.demo&&!wx)return;
+ if(wx==="rain"||wx==="thunder"){g.fillStyle="rgba(10,20,40,.18)";g.fillRect(0,0,W,H);g.fillStyle="rgba(190,220,255,.55)";for(const d of DROPS){const y=(d.y+L.t*1500*d.v)%H,x=(d.x+L.t*240*d.v)%W;g.fillRect(Math.round(x/4)*4,Math.round(y/4)*4,4,28)}}
+ if(wx==="snow"){g.fillStyle="rgba(255,255,255,.85)";for(const d of DROPS){const y=(d.y+L.t*220*d.v)%H,x=(d.x+Math.sin(L.t*1.5+d.y)*40+720)%W;const q=d.v>1?8:4;g.fillRect(Math.round(x/4)*4,Math.round(y/4)*4,q,q)}}
+ if(wx==="fog"){const gr=g.createLinearGradient(0,HY-40,0,pY(19)+40);gr.addColorStop(0,"rgba(225,230,238,.95)");gr.addColorStop(1,"rgba(225,230,238,0)");g.fillStyle=gr;g.fillRect(0,HY-40,W,pY(19)-HY+80)}
+ if(wx==="heat"){g.fillStyle="rgba(255,120,40,.12)";g.fillRect(0,0,W,H);if(L.mode==="run")ptext(g,"热浪：奶蛙在晒化",W-24,HUD_H+140,26,"#ffb070",INK,"right")}
+ if(wx==="wind"){const G=L.gust;g.fillStyle="rgba(255,255,255,.35)";const dir=G?G.dir:1,sp=G&&G.t>.8?1600:300;for(let i=0;i<14;i++){const d=DROPS[i];const x=((d.x+L.t*sp*dir*d.v)%W+W)%W;g.fillRect(Math.round(x/4)*4,Math.round((HY+d.y%(H-HY))/4)*4,60,4)}
+  if(G&&G.t<2){const a=G.dir>0?"→→→":"←←←";ptext(g,G.t<.8?`大风要来了 ${a}`:`大风 ${a}`,W/2,pY(0)+120,44,G.t<.8?GOLD:"#fff",INK)}}
+ if(L.mech==="wave"&&L.mode==="run"){const S=L.surge;if(S){const a=S.dir>0?"→→→":"←←←";ptext(g,S.t<.85?`大浪来了 ${a}`:`大浪 ${a}`,W/2,pY(0)+120,48,S.t<.85?GOLD:"#bfe6ff",INK);
+   if(S.t>.85&&S.t<1.85){const k=(S.t-.85);const x=S.dir>0?-200+k*1100:W+200-k*1100;g.globalAlpha=.55;g.fillStyle="#5ab0e8";g.fillRect(x-160,pY(0)-80,320,200);g.fillStyle="#e8f6ff";g.fillRect(x+(S.dir>0?120:-160),pY(0)-80,40,200);g.globalAlpha=1}}}
+ if(L.bolt){const B=L.bolt,T={side:B.side,t:B.t,dur:.95,n:"闪电",kind:"bolt"};if(B.t<.95)drawTele(g,T);else{const x=W/2+(B.side*.55-(L.camX||0))*RW*pS(1);g.strokeStyle="#fff8c0";g.lineWidth=12;g.beginPath();let y=0,xx=x;g.moveTo(xx,0);while(y<pY(0)){y+=60;xx+=(Math.random()-.5)*80;g.lineTo(xx,y)}g.stroke()}}}
