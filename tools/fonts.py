@@ -25,5 +25,28 @@ for fam,pkg,css in [("NW Brush","fontsource-zhi-mang-xing-5.3.0","400.css"),("NW
         shutil.copy(os.path.join(base,"files",fn),os.path.join(ROOT,"fonts",fn));total+=os.path.getsize(os.path.join(ROOT,"fonts",fn));cnt+=1
         out.append(f"@font-face{{font-family:'{fam}';font-style:normal;font-display:block;font-weight:{'400' if fam=='NW Brush' else '900'};src:url(fonts/{fn}) format('woff2');unicode-range:{ur}}}")
     print(fam,cnt,"分片")
+
+# 像素字：Fusion Pixel 12px 比例宽（和奶蛙牌同一套，OFL）。按 Unicode 区块分的片，再用 fonttools 只留用到的字
+import subprocess
+PX=os.path.join(SRC,"vp","package","dist","12px","proportional","zh_hans")
+if os.path.isdir(PX):
+    css=open(glob.glob(os.path.join(PX,"*.css"))[0],encoding="utf8").read();n=0
+    chars="".join(chr(c) for c in sorted(need))
+    tf=os.path.join(ROOT,"tools",".chars.txt");open(tf,"w",encoding="utf8").write(chars)
+    for m in re.finditer(r"@font-face\s*{([^}]*)}",css):
+        b=m.group(1);f=re.search(r"url\(([^)]+\.woff2)\)",b);u=re.search(r"unicode-range:\s*([^;]+);",b)
+        if not f or not u:continue
+        rs=[]
+        for part in u.group(1).split(","):
+            part=part.strip().replace("U+","")
+            lo,hi=([int(x,16) for x in part.split("-")]+[None])[:2] if "-" in part else (int(part,16),None)
+            rs.append((lo,hi if hi is not None else lo))
+        hit=[c for c in need if any(lo<=c<=hi for lo,hi in rs)]
+        if not hit:continue
+        n+=1;outf=os.path.join(ROOT,"fonts","px%02d.woff2"%n)
+        subprocess.run(["pyftsubset",os.path.join(PX,f.group(1)),"--text-file="+tf,"--flavor=woff2","--output-file="+outf,"--layout-features=*"],check=True)
+        total+=os.path.getsize(outf)
+        out.append(f"@font-face{{font-family:'NPixel';font-style:normal;font-weight:400;font-display:block;src:url(fonts/px{n:02d}.woff2) format('woff2');unicode-range:{u.group(1).strip()}}}")
+    print("NPixel",n,"分片")
 open(os.path.join(ROOT,"fonts.css"),"w",encoding="utf8").write("/* 自动生成：tools/fonts.py。毛笔字 = 芒行体（Zhi Mang Xing），粗黑 = 思源黑体 Black（Noto Sans SC 900），都是 OFL */\n"+"\n".join(out)+"\n")
 print("共",total//1024,"KB")
