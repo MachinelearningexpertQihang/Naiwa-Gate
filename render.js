@@ -44,7 +44,11 @@ function draw(){const C=CTX;if(!C)return;if(!L){C.fillStyle=INK;C.fillRect(0,0,W
  if(L.mode==="fight")drawSquad(g,L.fight.o,L.fight.back?-1.2:1.6,L.fight.n,true);
  if(L.chase)drawSquad(g,{x:L.x,img:L.chase.img},L.chase.back,L.chase.n,false);
  if(L.mode==="stack"||L.mode==="clear")drawStack(g);else drawCrowd(g,!!L.demo);
+ if(L.mode==="boss"&&L.bossFx&&L.bossFx.tele)drawTele(g,L.bossFx.tele);
  if(L.mech==="dark")drawDark(g);
+ if(L.combo>=3&&L.mode==="run"&&!L.demo){const k=Math.min(1,L.combo/12);const fs=48+Math.round(k*24);ptext(g,`连对 ×${L.combo}`,W-24,HUD_H+90,fs,L.combo>=10?"#ff8fd8":GOLD,INK,"right")}
+ if(L.goldFrog&&L.mode==="run")ptext(g,"金奶蛙在队里：到终点分数 ×2",24,HUD_H+90,26,GOLD,INK,"left");
+ if(L.frozen>0&&L.mode==="boss")ptext(g,`冻住了 ${Math.ceil(L.frozen)}`,W/2,pY(0)+70,40,"#bfe6ff",INK);
  if(L.mech==="wave"&&Math.abs(L.push)>.12&&L.mode==="run"){const dir=L.push>0?"→":"←";ptext(g,`海浪 ${dir}${dir}`,W/2+(L.push>0?120:-120),pY(0)+90,40,"#bfe6ff",INK)}
  if(L.goldT>0)drawGoldTime(g);
  drawPops(g);
@@ -126,7 +130,9 @@ function drawCrowd(g,demo){const tot=total(L.c);const n=Math.min(70,Math.max(tot
  const r=crowdR();g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(cx+6,cy+8,r*1.15,r*.42,0,0,7);g.fill();
  const pts=BLOB.slice(0,n).map((p,i)=>[p[0],p[1],fl[i],p[2]]).sort((a,b)=>a[1]-b[1]);
  for(const [dx,dy,k,i] of pts){const sp=sprite(FAM[k].img);if(!sp)continue;const ph=L.t*14+i*1.7;const bob=Math.round(Math.abs(Math.sin(ph))*(L.cheer>0?18:5))*2;const sz=(k==="horse"?96:84);
-  g.save();g.translate(cx+dx*sx,cy+dy);g.scale(sx,sy);g.drawImage(sp,-sz/2,-sz-bob,sz,sz);g.restore()}
+  g.save();g.translate(cx+dx*sx,cy+dy);g.scale(sx,sy);g.drawImage(sp,-sz/2,-sz-bob,sz,sz);if(HAT_ON)drawHat(g,FAM[k].img,-sz/2,-sz-bob,sz);g.restore()}
+ if(L.goldFrog){const gs=sprite("nw","#ffd23f");const gz=104,gy=cy+r*.28,gb=Math.round(Math.abs(Math.sin(L.t*12))*6)*2;if(gs){g.drawImage(gs,cx-gz/2,gy-gz-gb,gz,gz);if(HAT_ON)drawHat(g,"nw",cx-gz/2,gy-gz-gb,gz)}
+  for(let i=0;i<4;i++){const a=L.t*3+i*1.57;g.fillStyle=i%2?"#fff":GOLD;const q=Math.sin(L.t*8+i)>0?8:4;g.fillRect(Math.round((cx+Math.cos(a)*46)/4)*4,Math.round((gy-60+Math.sin(a)*30)/4)*4,q,q)}}
  if(demo)return;
  // 人数牌：黑底金边，像奶蛙牌的计分牌
  const lab=Math.round(L.disp).toLocaleString();const ty=cy-r*.45-104;g.font=`60px ${PIX}`;const tw=Math.max(130,g.measureText(lab).width+52);
@@ -152,7 +158,7 @@ function drawStack(g){const S=L.stack;const h=Math.floor(S.h);const baseY=pY(0);
  for(let i=1;i<STACK_T.length;i++){const yy=baseY-stackPx(STACK_T[i]);if(yy+cam<-80||yy+cam>H+40)continue;const on=h>=STACK_T[i];const m=+(STACK_M[i]*R.up.stack).toFixed(1);
   g.fillStyle=on?GOLD:"rgba(255,255,255,.5)";g.fillRect(W/2+56,yy-4,40,8);bevel(g,W/2+96,yy-28,140,54,on?GOLD:INK,on?"#fff3a8":"#3a2a20",on?"#c98a10":INK,5);ptext(g,`×${m}`,W/2+166,yy+12,36,on?INK:"#fff",on?"#fff3a8":INK)}
  const vis=Math.min(26,Math.max(1,h));const fl=famList(S.c,vis);
- for(let i=0;i<vis;i++){const idx=vis<=1?0:Math.round(i*(Math.max(1,h)-1)/(vis-1));const yy=baseY-stackPx(idx);const k=fl[i%fl.length];const sp=sprite(FAM[k].img);const wob=Math.round(Math.sin(L.t*3+i*.7)*(2+i*.2))*2;if(sp)g.drawImage(sp,W/2-58+wob,yy-104,104,104)}
+ for(let i=0;i<vis;i++){const idx=vis<=1?0:Math.round(i*(Math.max(1,h)-1)/(vis-1));const yy=baseY-stackPx(idx);const k=fl[i%fl.length];const sp=sprite(FAM[k].img);const wob=Math.round(Math.sin(L.t*3+i*.7)*(2+i*.2))*2;if(sp){g.drawImage(sp,W/2-58+wob,yy-104,104,104);if(HAT_ON)drawHat(g,FAM[k].img,W/2-58+wob,yy-104,104)}}
  g.restore();
  if(L.panelOff){if(L.mode==="clear")confetti(g);return}
  const lv=stackLevel(h);const top0=HUD_H+40;
@@ -199,3 +205,19 @@ function drawHammer(g,o,rz){const s=pS(rz),y=pY(rz),x=pX(o.x,rz);const ph=((L.t+
 let DARK=null;function drawDark(g){const cx=pX(L.x,0),cy=pY(0)-80;if(!DARK||DARK.height!==H){DARK=document.createElement("canvas");DARK.width=W;DARK.height=H}
  const d=DARK.getContext("2d");d.clearRect(0,0,W,H);d.fillStyle="rgba(6,4,18,.8)";d.fillRect(0,0,W,H);d.globalCompositeOperation="destination-out";
  const gr=d.createRadialGradient(cx,cy,90,cx,cy,380);gr.addColorStop(0,"rgba(0,0,0,1)");gr.addColorStop(1,"rgba(0,0,0,0)");d.fillStyle=gr;d.fillRect(0,0,W,H);d.globalCompositeOperation="source-over";g.drawImage(DARK,0,0)}
+
+/* 首领技能预警：半边路红区，倒计时 */
+function drawTele(g,T){const k=T.t/T.dur;const zN=-3,zF=40,off=(L.camX||0);const sN=pS(zN),sF=pS(zF),yN=pY(zN),yF=pY(zF);const cN=W/2-off*RW*sN,cF=W/2-off*RW*sF;
+ const a=T.side<0?-1.1:0,b=T.side<0?0:1.1;g.globalAlpha=.25+.35*(Math.floor(T.t*10)%2);g.fillStyle=T.kind==="freeze"?"#7cc0ff":T.kind==="heal"?"#8ad08a":MULT;
+ quad(g,cF+RW*a*sF,cF+RW*b*sF,yF,cN+RW*a*sN,cN+RW*b*sN,yN);g.globalAlpha=1;
+ const x=W/2+(T.side*.55-off)*RW*pS(2);ptext(g,`${T.n}！`,x,pY(2)-260,56,"#fff",INK);ptext(g,"快躲到另一边",x,pY(2)-200,30,GOLD,INK);
+ g.fillStyle=INK;g.fillRect(x-80,pY(2)-180,160,14);g.fillStyle=GOLD;g.fillRect(x-80,pY(2)-180,160*(1-k),14)}
+/* ---------- 帽子：像素画，自动描黑边 ---------- */
+const HEAD={nw:[.515,.086,.30],ct:[.545,.119,.36],ck:[.6,.102,.36],hr:[.704,.102,.28]};
+let HAT_ON=null;const HATC={};
+function hatCanvas(id){if(HATC[id])return HATC[id];const H_=HATS[id];if(!H_)return null;const rows=H_.g,w=rows[0].length,h=rows.length,c=4;
+ const cv=document.createElement("canvas");cv.width=(w+2)*c;cv.height=(h+2)*c;const x=cv.getContext("2d");
+ const cell=(col,ox,oy)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const ch=rows[j][i];if(ch==="."||ch===" ")continue;x.fillStyle=col||HAT_PAL[ch]||"#f0f";x.fillRect((i+1+ox)*c,(j+1+oy)*c,c,c)}};
+ for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1],[1,1]])cell(INK,ox,oy);cell(null,0,0);HATC[id]=cv;return cv}
+function drawHat(g,img,x,y,sz,id){id=id||HAT_ON;const hc=hatCanvas(id);if(!hc)return;const hd=HEAD[img]||HEAD.nw,H_=HATS[id];
+ const w=sz*hd[2]*(H_.w||1)*1.2,h=w*hc.height/hc.width;const cx=x+sz*hd[0],top=y+sz*hd[1];const by=top+sz*(H_.dy||.05);g.drawImage(hc,cx-w/2,by-h,w,h)}
