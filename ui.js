@@ -36,6 +36,8 @@ SFX.gate=(g,orig,gold)=>{const d=orig.op==="?"?.16:0;
  else if(g.op==="-"){sx("thud",.65,.95,d);tone(330,.22,"square",.045,160,d)}
  else if(g.op==="/"){sx("glass",.55,.9,d);[440,370,311,262].forEach((f,i)=>tone(f,.18,"square",.04,null,d+i*.08));tone(110,.5,"sawtooth",.05,55,d)}};
 /* 队伍壮大 / 缩小：变化越大，声音越多越响 */
+SFX.merge=()=>{[392,523,659,784,1047].forEach((f,i)=>tone(f,.14,"triangle",.08,null,i*.05));tone(110,.5,"sine",.35,55);sx("gem",.7,.8,.05);sx("laugh",.5,.8,.2)};
+SFX.split=()=>{for(let i=0;i<5;i++)snap(i*.03,.3,2200-i*200);tone(500,.25,"triangle",.05,250)};
 SFX.size=r=>{if(r>1){const n=Math.min(10,2+Math.round(Math.log2(r)*3));for(let i=0;i<n;i++){snap(.08+i*.035,.18,1800+i*260);tone(600*Math.pow(1.12,i),.07,"triangle",.035,null,.08+i*.035)}if(r>=2.5)sx("laugh",.45,1.45,.2)}
  else{const n=Math.min(8,2+Math.round(-Math.log2(Math.max(.01,r))*3));for(let i=0;i<n;i++)tone(700*Math.pow(.9,i),.09,"sine",.05,350*Math.pow(.9,i),.08+i*.045);if(r<=.6)tone(500,.45,"sawtooth",.035,240,.12)}};
 {const _w=SFX.win;SFX.win=()=>{_w();if(!(L&&L.demo))sx("laugh",.9,1,.25)}}   // 过关：奶蛙的笑声（抓奶蛙里的）
@@ -51,7 +53,7 @@ function ov(html,cls=""){const q=$("#quip");if(q)q.classList.remove("on");const 
 function closeOv(){const o=$("#ov");o.className="";o.innerHTML=""}
 let RAF=0,LAST=0,PAUSED=false;
 let SZ={l:null,n:0,t:0};
-function loop(t){RAF=requestAnimationFrame(loop);const dt=Math.min(.05,(t-(LAST||t))/1000);LAST=t;if(!PAUSED&&L){if(window.__BOT||L.demo)botStep();step(dt);onMode();sizeSfx(dt)}draw();hud()}
+function loop(t){RAF=requestAnimationFrame(loop);MU.hype=!!(L&&!L.demo&&(L.goldT>0||L.combo>=10));const dt=Math.min(.05,(t-(LAST||t))/1000);LAST=t;if(!PAUSED&&L){if(window.__BOT||L.demo)botStep();step(dt);onMode();sizeSfx(dt)}draw();hud()}
 function sizeSfx(dt){const n=total(L.c);if(SZ.l!==L){SZ={l:L,n,t:0};return}SZ.t-=dt;if(L.demo||L.mode!=="run"){SZ.n=n;return}
  if(SZ.n>0&&n!==SZ.n&&SZ.t<=0){const r=n/SZ.n;if(Math.abs(r-1)>.06){SFX.size(r);SZ.t=.15}}SZ.n=n}
 const lvLabel=()=>R.mode==="camp"?`第 ${lvName(R.lv)} 关`:R.mode==="daily"?`每日 ${R.lv+1}`:`无尽 ${R.lv+1}`;
@@ -68,7 +70,7 @@ function demo(){newRunState("endless");R.lv=Math.floor(Math.random()*3);R.up.sta
 const campUnl=()=>{let n=0;for(const k in MT.stars)n=Math.max(n,+k+1);return Math.min(CAMP_N-1,n)};
 const starSum=()=>Object.values(MT.stars).reduce((a,b)=>a+b,0);
 const endlessOpen=()=>!!MT.stars[1];
-function titleScreen(){demo();PAUSED=false;$("#hud").classList.remove("on");evBtns(false);bgm("title");const st=starSum();
+function titleScreen(){MU.run=false;demo();PAUSED=false;$("#hud").classList.remove("on");evBtns(false);bgm("title");const st=starSum();
  ov(`<div class="tBox"><div class="tLogo"><small>奶蛙工作室 出品</small><div class="lg"><b class="l1">数</b><b class="l2">字</b><b class="l3">门</b></div><em>奶蛙军团</em></div>
  <div class="tGates"><span class="gg">+10</span><span class="gg">×2</span><span class="gr">÷2</span></div>
  <button class="btn gold big tGo" id="tGo">${st?"闯关":"出发！"}</button>
@@ -77,7 +79,7 @@ function titleScreen(){demo();PAUSED=false;$("#hud").classList.remove("on");evBt
  $("#tGo").onclick=()=>{au();SFX.click();st?mapScreen():playCamp(0)};$("#tSet").onclick=()=>{au();settings()};$("#tRank").onclick=()=>{au();SFX.click();rankScreen()};
  if($("#tEnd"))$("#tEnd").onclick=()=>{au();SFX.click();startEndless()};if($("#tDay"))$("#tDay").onclick=()=>{au();SFX.click();dailyBox()};$("#tAch").onclick=()=>{au();SFX.click();achScreen()}}
 /* ---------- 选关地图：7 个世界，每个 4 关 ---------- */
-function mapScreen(){demo();PAUSED=false;$("#hud").classList.remove("on");evBtns(false);bgm("shop");const unl=campUnl(),eo=endlessOpen();
+function mapScreen(){MU.run=false;demo();PAUSED=false;$("#hud").classList.remove("on");evBtns(false);bgm("shop");const unl=campUnl(),eo=endlessOpen();
  const node=lv=>{const w=worldOf(lv),j=subOf(lv),lock=lv>unl,st=MT.stars[lv]||0,boss=isBossLv(lv);
   return `<button class="node${lock?" lock":""}${boss?" boss":""}${lv===unl&&!st?" cur":""}" data-lv="${lv}" ${lock?"disabled":""}>${boss?`<img src="img/${BOSS_IMG[w%BOSS_IMG.length]}.webp">`:""}<b>${w+1}-${j+1}</b><i>${lock?"未解锁":[0,1,2].map(k=>k<st?"★":"☆").join("")}</i></button>`};
  ov(`<div class="map"><div class="mapTop pan"><button class="btn dark sm" id="mBack">返回</button><b>★ ${starSum()} / ${CAMP_N*3}</b><span>伙伴 ${MT.cups.length}</span></div>
@@ -92,7 +94,7 @@ function playCamp(lv){newRunState("camp",MT.cup);R.lv=lv;MT.runs++;saveMeta();go
 function startEndless(){newRunState("endless");MT.runs++;saveMeta();go()}
 function startRun(){R&&R.mode==="camp"?playCamp(R.lv):startEndless()}
 let OVHTML=null;function gameOverShown(){if(OVHTML){const o=$("#ov");o.className="on over";o.innerHTML=OVHTML;$$(".ovBtns button").forEach(b=>{const id=b.id;b.onclick=()=>{SFX.click();if(id==="oAgain")R.mode==="daily"?startDaily():startEndless();else if(id==="oShare")sharePoster("run",gameOverShown);else titleScreen()}})}}
-function go(){startLevel();SHOWN=null;closeOv();evBtns(false);$("#hud").classList.add("on");const boss=isBossLv(R.lv),wd=WORLDS[worldOf(R.lv)];
+function go(){MU.run=true;startLevel();SHOWN=null;closeOv();evBtns(false);$("#hud").classList.add("on");const boss=isBossLv(R.lv),wd=WORLDS[worldOf(R.lv)];
  $("#hProg .flag").textContent=boss?"首领":"终点";
  const evs=[...new Set(L.objs.filter(o=>o.ev).map(o=>EV[o.ev].n))];
  const sub=boss?`首领：${L.objs[L.objs.length-1].n}`:(subOf(R.lv)===0&&wd.mech?wd.tip:evs.length?`小心：${evs.join("、")}`:R.lv?"":"左右拖动，选好门");
@@ -101,12 +103,21 @@ function go(){startLevel();SHOWN=null;closeOv();evBtns(false);$("#hud").classLis
  if(wd.mech&&["ice","wave","dark"].includes(wd.mech)){const l0=L;setTimeout(()=>{if(L===l0&&L.mode==="run")quipOnce(wd.mech)},2200)}
  if(!MT.hint){MT.hint=1;saveMeta();PAUSED=true;ov(`<div class="box hint"><h2>怎么玩</h2><p>手指在屏幕上<b>左右拖</b>，带着奶蛙穿过数字门。</p><p><span class="gd">蓝门</span>是好门（+、×），<span class="bd">粉门</span>是坏门（−、÷）。</p>
   <p><b>奶猫</b>：过好门多拉几只　<b>奶鸡</b>：带大家飞过坑（1 只带 3 只）　<b>奶马</b>：打架一只顶两只</p><p>躲开刀片，打赢小队，跑到终点<b>叠罗汉</b>，叠得越高分越多。每个世界第 4 关打首领。</p><button class="btn gold" id="hOk">开跑</button></div>`);$("#hOk").onclick=()=>{closeOv();PAUSED=false}}}
-/* 每个世界自己的曲子（跑酷要快一点，慢歌提速） */
+/* 每个世界自己的曲子（1.1：整体提速 + 跑酷时多一层鼓和琶音） */
 const WORLD_BGM=["sky","forest","ice","castle","sea","void","desert"];
-try{TRK.ice.bpm=100;TRK.sea.bpm=96;TRK.void.bpm=100;TRK.forest.bpm=108;TRK.sky.bpm=112}catch(e){}
+try{const BPM={sky:128,forest:124,ice:116,castle:150,sea:112,void:116,desert:138,endless:146,play:128,boss:150,final:160,title:96,shop:108};for(const k in BPM)if(TRK[k])TRK[k].bpm=BPM[k]}catch(e){}
+MU.run=false;MU.hype=false;
+{const _m=muStep;muStep=function(T,P,st,t,sd){_m(T,P,st,t,sd);if(!MU.run||(T.bar||8)!==8)return;const bar=Math.floor(st/8)%8,s=st%8;const C=T.ch[bar],tn=CHQ[C[1]].map(i=>C[0]+i);
+  // 跑步鼓：四拍底鼓 + 十六分踩镲（第 8 小节加花）
+  if(s%2===0)kick(t,.26);hat(t,s%2?.016:.024);hat(t+sd/2,.011);if(bar===7&&s>=6)snare(t+sd/2,.09);
+  // 快速琶音
+  const ar=[0,1,2,1,0,2,1,2];note("pizzicato_strings",tn[ar[s]%tn.length]+24,t,sd*.55,MU.hype?.2:.13,.1);
+  // 黄金时间 / 连对 10+：再叠一层亮的
+  if(MU.hype){note("kalimba",tn[(s>>1)%tn.length]+36,t,sd*.9,.16,.25);if(s%4===0)note("music_box",tn[2]+36,t,sd*2,.12,.3)}}}
+{const _s=muSwitch;muSwitch=function(){_s();MU.loop=1}}   // 第一遍就把第二层乐器加上
 /* ---------- 突发事件、彩蛋 ---------- */
 const QUIP={q:"问号门？开盲盒咯！",flip:"这门怎么还会变脸？？",coin:"奶蛙的命运，交给一枚硬币",rain:"天上掉奶蛙啦！张嘴接！",chest:"宝箱！里面不会是奶鼠吧",chase:"后面有人！！快跑！",gold:"金光闪闪，全是好门！",mini:"谁在路中间站着？？",
- mud:"鞋都陷进泥里了……",goldf:"队里混进一只金奶蛙！护送它到终点，分数翻倍！",skill:"首领要放技能了！看红区，躲到另一边！",combo:"连对了！一直选好门，过关分数越滚越高！",hammer:"谁在这放的锤子？？",wave:"浪好大，站稳！",dark:"好黑……门上写的啥？",ice:"地好滑，刹不住车！",move:"门自己会跑？？"};
+ mud:"鞋都陷进泥里了……",merge:"一千只奶蛙抱成一团，合成了一只大奶蛙！",goldf:"队里混进一只金奶蛙！护送它到终点，分数翻倍！",skill:"首领要放技能了！看红区，躲到另一边！",combo:"连对了！一直选好门，过关分数越滚越高！",hammer:"谁在这放的锤子？？",wave:"浪好大，站稳！",dark:"好黑……门上写的啥？",ice:"地好滑，刹不住车！",move:"门自己会跑？？"};
 function quipOnce(k){if(MT.quip[k]||!QUIP[k])return;MT.quip[k]=1;saveMeta();quip(QUIP[k])}
 let QT=0;function quip(t,img){const q=$("#quip");q.innerHTML=`<img src="img/${img||"nw"}.webp"><span>${t}</span>`;q.classList.remove("on");void q.offsetWidth;q.classList.add("on");clearTimeout(QT);QT=setTimeout(()=>q.classList.remove("on"),2600)}
 function evBtns(on){const e=$("#evBtns");if(!e)return;e.className=on?"on":"";if(!on)return;e.innerHTML=`<button class="btn gold" id="eSp">冲刺！<small>累倒 10%，冲过下一道门就甩掉</small></button><button class="btn" id="eFi">回头打！<small>趁它没站稳，只有六成战力</small></button>`;
@@ -128,6 +139,8 @@ function evHook(k,a,b){if(!L||L.demo)return;
  else if(k==="skillWarn"){quipOnce("skill")}
  else if(k==="combo"){quipOnce("combo");if(a%5===0)tone(784+a*20,.12,"triangle",.07)}
  else if(k==="comboBreak"){popW(`连对断了（${a}）`,"bad");tone(400,.25,"sawtooth",.05,180)}
+ else if(k==="merge"){const gi=Math.floor(a/10),bi=a%10;popW(gi?`合体！巨型奶蛙 ×${gi}`:`合体！大奶蛙 ×${bi}`,"good");SFX.merge();L.shake=10;quipOnce("merge")}
+ else if(k==="split"){SFX.split()}
  else if(k==="goldLost"){SFX.gateBad();quip("金奶蛙没了……下一关再找它","nw")}}
 function banner(t,sub,cls){const b=$("#banner");b.dataset.k=cls||"";b.innerHTML=`<b>${t}</b><small>${sub||""}</small>`;b.classList.remove("on");void b.offsetWidth;b.classList.add("on")}
 function levelClear(){if(!L||L.mode!=="clear")return;L.panelOff=1;evBtns(false);
@@ -198,4 +211,7 @@ function botStep(){if(L&&L.mode==="boss"&&L.bossFx&&L.bossFx.tele){L.tx=clamp(-L
  const bl=near.find(o=>o.type==="blade"&&o.z-L.d<12);if(bl&&Math.abs(tx-bl.x)<bl.w+.25)tx=bl.x>0?bl.x-.7:bl.x+.7;
  L.tx=clamp(tx-L.push,-.9,.9)}
 
-addEventListener("load",()=>{fit();CTX=$("#cv").getContext("2d");bindInput();$("#hPause").onclick=pause;loadImgs(()=>{titleScreen()});requestAnimationFrame(loop)});
+addEventListener("load",()=>{fit();CTX=$("#cv").getContext("2d");bindInput();$("#hPause").onclick=pause;loadImgs(()=>{titleScreen();sndAuto()});requestAnimationFrame(loop)});
+/* 一打开就出声：先直接试着开声音（B站 App 里一般可以）；被浏览器拦住的话，屏幕上提示点一下，点任何地方都会开 */
+function sndAuto(){try{au()}catch(e){}setTimeout(()=>{const c=AU.ctx;if(c&&c.state==="running")return;const t=document.createElement("div");t.id="sndTip";t.innerHTML="♪ 点一下屏幕，开声音";$("#stage").appendChild(t);
+ const off=()=>{try{au()}catch(e){}t.remove();removeEventListener("pointerdown",off,true)};addEventListener("pointerdown",off,true)},700)}

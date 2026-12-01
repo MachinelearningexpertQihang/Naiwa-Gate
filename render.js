@@ -39,11 +39,12 @@ function draw(){const C=CTX;if(!C)return;if(!L){C.fillStyle=INK;C.fillRect(0,0,W
  const g=lowCanvas();g.setTransform(1/PX,0,0,1/PX,0,0);g.imageSmoothingEnabled=true;
  g.save();if(L.shake)g.translate(Math.round((Math.random()-.5)*L.shake/PX)*PX,Math.round((Math.random()-.5)*L.shake/PX)*PX);
  drawSky(g);drawGround(g);drawRoad(g);
- const vis=L.objs.filter(o=>{const rz=o.z-L.d;if(o.type==="boss"&&o.mini&&o.done&&!(L.mode==="boss"&&L.bossFx&&L.bossFx.o===o))return false;return rz>-3&&rz<FAR&&!(o.type!=="boss"&&o.type!=="pit"&&o.type!=="gates"&&o.type!=="chest"&&o.done)}).sort((a,b)=>b.z-a.z);
- for(const o of vis){const rz=o.z-L.d;if(o.type==="gates")drawGates(g,o,rz);else if(o.type==="blade")drawBlade(g,o,rz);else if(o.type==="hammer")drawHammer(g,o,rz);else if(o.type==="squad")drawSquad(g,o,rz,o.n);else if(o.type==="coin")drawCoin(g,o,rz);else if(o.type==="drop")drawDrop(g,o,rz);else if(o.type==="chest")drawChest(g,o,rz);else if(o.type==="gold")drawGoldSign(g,o,rz);else if(o.type==="boss"&&L.mode!=="stack"&&L.mode!=="clear")drawBoss(g,o,Math.max(6,rz))}
- if(L.mode==="fight")drawSquad(g,L.fight.o,L.fight.back?-1.2:1.6,L.fight.n,true);
+ const vis=L.objs.filter(o=>{const rz=o.z-L.d;if(o.gone)return false;if(o.type==="boss"&&o.mini&&o.done&&!(L.mode==="boss"&&L.bossFx&&L.bossFx.o===o))return false;return rz>-3&&rz<FAR&&!(o.type!=="boss"&&o.type!=="pit"&&o.type!=="gates"&&o.type!=="chest"&&o.done)}).sort((a,b)=>b.z-a.z);
+ for(const o of vis){const rz=o.z-L.d;if(o.type==="gates")drawGates(g,o,rz);else if(o.type==="blade")drawBlade(g,o,rz);else if(o.type==="hammer")drawHammer(g,o,rz);else if(o.type==="squad")drawSquad(g,o,rz,o.n,!!(L.clash&&L.clash.o===o));else if(o.type==="coin")drawCoin(g,o,rz);else if(o.type==="drop")drawDrop(g,o,rz);else if(o.type==="chest")drawChest(g,o,rz);else if(o.type==="gold")drawGoldSign(g,o,rz);else if(o.type==="boss"&&L.mode!=="stack"&&L.mode!=="clear")drawBoss(g,o,Math.max(6,rz))}
+ if(L.clash&&L.clash.back)drawSquad(g,L.clash.o,-1.2,L.clash.n,true);
  if(L.chase)drawSquad(g,{x:L.x,img:L.chase.img},L.chase.back,L.chase.n,false);
  if(L.mode==="stack"||L.mode==="clear")drawStack(g);else drawCrowd(g,!!L.demo);
+ drawFly(g);
  if(L.mode==="boss"&&L.bossFx&&L.bossFx.tele)drawTele(g,L.bossFx.tele);
  if(L.mech==="dark")drawDark(g);
  if(L.combo>=3&&L.mode==="run"&&!L.demo){const k=Math.min(1,L.combo/12);const fs=48+Math.round(k*24);ptext(g,`连对 ×${L.combo}`,W-24,HUD_H+90,fs,L.combo>=10?"#ff8fd8":GOLD,INK,"right")}
@@ -125,17 +126,24 @@ function drawBlade(g,o,rz){const s=pS(rz),y=pY(rz),x=pX(o.x,rz),r=o.w*RW*s*.85;
 function blob(n){const pts=[];const ga=2.39996;for(let i=0;i<n;i++){const r=Math.sqrt(i+.5)*17;pts.push([Math.cos(i*ga)*r,Math.sin(i*ga)*r*.45,i])}return pts}
 const BLOB=blob(80);
 function famList(c,n){const t=total(c)||1;const out=[];const order=["horse","chick","cat","frog"];const q={};for(const k of order)q[k]=Math.round(c[k]/t*n);const sum=Object.values(q).reduce((a,b)=>a+b,0);q.frog+=n-sum;for(const k of order)for(let i=0;i<Math.max(0,q[k]);i++)out.push(k);while(out.length<n)out.push("frog");return out.slice(0,n)}
-function drawCrowd(g,demo){const tot=total(L.c);const n=Math.min(70,Math.max(tot>0?1:0,Math.round(Math.min(L.disp,70))));const cx=pX(L.x,0),cy=pY(0);const fl=famList(L.c,n);
+/* 合体：每 1000 只 → 1 只大奶蛙，每 1 万只 → 1 只巨型奶蛙（最多画 5 只巨型 + 9 只大的） */
+const GPOS=[[0,-8],[-78,-18],[78,-18],[-44,12],[44,12]];
+function drawCrowd(g,demo){const tot=total(L.c);const D=Math.round(L.disp);const gi=Math.min(5,Math.floor(D/10000)),bi=Math.min(9,Math.floor((D%10000)/1000));const merged=gi+bi>0;
+ const n=merged?Math.min(46,Math.max(10,Math.round((D%1000)/22)+10)):Math.min(70,Math.max(tot>0?1:0,Math.round(Math.min(L.disp,70))));const cx=pX(L.x,0),cy=pY(0);const fl=famList(L.c,n);
  const sq=L.squash||0;const sx=1+sq*.12,sy=1-sq*.08;
  const r=crowdR();g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(cx+6,cy+8,r*1.15,r*.42,0,0,7);g.fill();
- const pts=BLOB.slice(0,n).map((p,i)=>[p[0],p[1],fl[i],p[2]]).sort((a,b)=>a[1]-b[1]);
- for(const [dx,dy,k,i] of pts){const sp=sprite(FAM[k].img);if(!sp)continue;const ph=L.t*14+i*1.7;const bob=Math.round(Math.abs(Math.sin(ph))*(L.cheer>0?18:5))*2;const sz=(k==="horse"?96:84);
+ const off=merged?18:0;const pts=BLOB.slice(off,off+n).map((p,i)=>[p[0]*(merged?1.12:1),p[1]*(merged?1.12:1),fl[i],p[2],1]);
+ for(let j=0;j<gi;j++)pts.push([GPOS[j][0],GPOS[j][1]-4,"G",100+j,2.7]);
+ for(let j=0;j<bi;j++){const a=j/Math.max(1,bi)*Math.PI*2+.4,rr=gi?118:(bi>1?62:0);pts.push([Math.cos(a)*rr,Math.sin(a)*rr*.42,"B",200+j,1.75])}
+ pts.sort((a,b)=>a[1]-b[1]);
+ for(const [dx,dy,k0,i,mul] of pts){const big=mul>1;const k=big?"frog":k0;const sp=big&&k0==="G"?sprite("nw"):sprite(FAM[k].img);if(!sp)continue;const ph=L.t*(big?8:14)+i*1.7;const bob=Math.round(Math.abs(Math.sin(ph))*(L.cheer>0?18:5)*(big?1.6:1))*2;const sz=(k==="horse"?96:84)*mul;
+  if(k0==="G"){g.fillStyle="rgba(255,200,61,.35)";g.beginPath();g.ellipse(cx+dx*sx,cy+dy+4,sz*.42,sz*.13,0,0,7);g.fill()}
   g.save();g.translate(cx+dx*sx,cy+dy);g.scale(sx,sy);g.drawImage(sp,-sz/2,-sz-bob,sz,sz);if(HAT_ON)drawHat(g,FAM[k].img,-sz/2,-sz-bob,sz);g.restore()}
  if(L.goldFrog){const gs=sprite("nw","#ffd23f");const gz=104,gy=cy+r*.28,gb=Math.round(Math.abs(Math.sin(L.t*12))*6)*2;if(gs){g.drawImage(gs,cx-gz/2,gy-gz-gb,gz,gz);if(HAT_ON)drawHat(g,"nw",cx-gz/2,gy-gz-gb,gz)}
   for(let i=0;i<4;i++){const a=L.t*3+i*1.57;g.fillStyle=i%2?"#fff":GOLD;const q=Math.sin(L.t*8+i)>0?8:4;g.fillRect(Math.round((cx+Math.cos(a)*46)/4)*4,Math.round((gy-60+Math.sin(a)*30)/4)*4,q,q)}}
  if(demo)return;
  // 人数牌：黑底金边，像奶蛙牌的计分牌
- const lab=Math.round(L.disp).toLocaleString();const ty=cy-r*.45-104;g.font=`60px ${PIX}`;const tw=Math.max(130,g.measureText(lab).width+52);
+ const lab=Math.round(L.disp).toLocaleString();const ty=cy-r*.45-104-(gi?130:bi?52:0);g.font=`60px ${PIX}`;const tw=Math.max(130,g.measureText(lab).width+52);
  bevel(g,cx-tw/2,ty-60,tw,76,INK,GOLD,INK,6);ptext(g,lab,cx,ty,60,"#fff",INK);
  g.fillStyle=GOLD;g.fillRect(cx-10,ty+22,20,8);g.fillRect(cx-4,ty+30,8,8);
  const fams=FAM_K.filter(k=>k!=="frog"&&L.c[k]>0);if(fams.length){let x=cx-(fams.length*104)/2+52;for(const k of fams){const sp=sprite(FAM[k].img);if(sp)g.drawImage(sp,x-50,ty-130,52,52);ptext(g,String(L.c[k]),x+16,ty-88,36,"#fff",INK,"left");x+=104}}}
@@ -221,3 +229,8 @@ function hatCanvas(id){if(HATC[id])return HATC[id];const H_=HATS[id];if(!H_)retu
  for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1],[1,1]])cell(INK,ox,oy);cell(null,0,0);HATC[id]=cv;return cv}
 function drawHat(g,img,x,y,sz,id){id=id||HAT_ON;const hc=hatCanvas(id);if(!hc)return;const hd=HEAD[img]||HEAD.nw,H_=HATS[id];
  const w=sz*hd[2]*(H_.w||1)*1.2,h=w*hc.height/hc.width;const cx=x+sz*hd[0],top=y+sz*hd[1];const by=top+sz*(H_.dy||.05);g.drawImage(hc,cx-w/2,by-h,w,h)}
+
+/* 被撞飞的：转着圈抛出去；首领被撞飞时更大、飞得更慢 */
+function drawFly(g){if(!L.fly)return;for(const f of L.fly){const sp=sprite(f.img,f.foe?MULT:null);if(!sp)continue;const a=f.big?Math.min(1,(2.2-f.t)*2):Math.min(1,(1.4-f.t)*3);
+ g.globalAlpha=Math.max(0,a);g.save();g.translate(f.x,f.y);g.rotate(Math.round(f.r*4)/4);g.drawImage(sp,-f.sz/2,-f.sz/2,f.sz,f.sz);if(HAT_ON&&!f.foe&&!f.big)drawHat(g,f.img,-f.sz/2,-f.sz/2,f.sz);g.restore();
+ if(f.big&&f.t<1.2){ptext(g,"撞飞！",f.x,f.y-f.sz*.55,64,GOLD,INK)}}g.globalAlpha=1}

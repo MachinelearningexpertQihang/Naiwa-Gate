@@ -5,7 +5,7 @@
    画面：一张 canvas 画伪 3D 的路和所有东西；按钮和弹窗用 DOM。 */
 const W=720,F=4320,ZC=6,RW=300,SPEED=15,FAR=120,HUD_H=130;
 let H=1280,HY=330;   // 高屏手机上舞台会拉长：H 最多 1600，地平线跟着往下挪
-const VER="1.0";
+const VER="1.1";
 const FAM={frog:{n:"奶蛙",img:"nw",c:"#7bd06b"},cat:{n:"奶猫",img:"ct",c:"#ff8fb1"},chick:{n:"奶鸡",img:"ck",c:"#ffd23f"},horse:{n:"奶马",img:"hr",c:"#f0a54a"}};
 const FAM_K=["frog","cat","chick","horse"];
 const FOE_IMG=["e_v_ms","e_sne","e_dga","e_hrl","e_ckb","e_hs","e_egs","e_v_ck"];
@@ -127,7 +127,7 @@ function genLevel(lv){const wd=worldOf(lv),mech=WORLDS[wd].mech,boss=isBossLv(lv
 /* ---------- 开一关 ---------- */
 function startLevel(){const g=genLevel(R.lv);L={objs:g.objs,len:g.len,d:0,x:0,tx:0,vx:0,c:{frog:R.up.start,cat:R.up.cat,chick:R.up.chick,horse:R.up.horse},
  mode:"run",shield:R.up.shield,pops:[],disp:0,shake:0,fight:null,bossFx:null,stack:null,t:0,bg:BGS[worldOf(R.lv)],dead:false,best:g.bestPower,bestN:g.bestN,mech:g.mech,
- push:0,goldT:0,chase:null,cheer:0,cheered:0,fast:1,combo:0,maxCombo:0,goldFrog:R.lv>0&&rnd()<.35,frozen:0};
+ push:0,goldT:0,chase:null,cheer:0,cheered:0,fast:1,clash:null,fly:[],tierMax:0,combo:0,maxCombo:0,goldFrog:R.lv>0&&rnd()<.35,frozen:0};
  L.disp=total(L.c);}
 const hook=(k,a,b)=>{try{if(typeof evHook==="function")evHook(k,a,b)}catch(e){}};
 
@@ -141,11 +141,14 @@ function step(dt){if(!L)return;L.t+=dt;L.shake=Math.max(0,L.shake-dt*30);
  // 彩蛋：人数第一次过 500 / 1000 / 5000 / 2 万，大家欢呼跳一下
  const CH=[500,1000,5000,20000];if(L.cheered<CH.length&&tot>=CH[L.cheered]&&L.mode==="run"){L.cheer=1.2;hook("cheer",CH[L.cheered]);L.cheered++}
  L.cheer=Math.max(0,L.cheer-dt);L.goldT=Math.max(0,L.goldT-dt);
+ if(L.fly&&L.fly.length){for(const f of L.fly){f.t+=dt;f.vy+=2600*dt*(f.big?.45:1);f.x+=f.vx*dt;f.y+=f.vy*dt;f.r+=f.vr*dt}L.fly=L.fly.filter(f=>f.t<(f.big?2.2:1.4)&&f.y<H+200)}
+ {const D=Math.round(L.disp),tier=Math.min(5,Math.floor(D/10000))*10+Math.min(9,Math.floor((D%10000)/1000));if(tier>L.tierMax&&L.mode==="run"){if(L.tierMax>=0)hook("merge",tier);L.tierMax=tier}else if(tier<L.tierMax-0&&L.tierMax>0&&tier<L.tierShown){hook("split",tier)}L.tierShown=tier}
  for(const p of L.pops)p.t+=dt;L.pops=L.pops.filter(p=>p.t<1.1);
  if(L.mode==="run"){L.d+=SPEED*dt*(L.fast||1);
   // 背后偷袭：敌人从后面追上来
   if(L.chase){const C=L.chase;C.t+=dt;if(C.sprint){C.back=Math.max(-4,C.back+dt*.6)}else C.back=Math.min(-.2,C.back+dt*1.6);
-   if(!C.sprint&&C.t>=C.catchT){L.chase=null;L.fast=1;L.mode="fight";L.fight={o:{n:C.n,img:C.img,x:L.x},n:C.n,t:0,back:1};SFX.clash();hook("chaseCaught")}}
+   if(!C.sprint&&C.t>=C.catchT){L.chase=null;L.fast=1;startClash({n:C.n,img:C.img,x:L.x},true);hook("chaseCaught")}}
+  if(L.clash)clashStep(dt);if(L.mode!=="run")return;
   for(const o of L.objs){if(o.done)continue;const rz=o.z-L.d;
    if(o.ev&&!o.warned&&rz<44){o.warned=1;hook("warn",o.ev,o)}
    if(o.type==="blade"&&o.sp){o.x=Math.sin(L.t*o.sp*2+o.ph)*.55}
@@ -156,12 +159,13 @@ function step(dt){if(!L)return;L.t+=dt;L.shake=Math.max(0,L.shake-dt*30);
     if(r.good&&(gn.op==="+"||gn.op==="x")){L.combo++;L.maxCombo=Math.max(L.maxCombo,L.combo);R.maxCombo=Math.max(R.maxCombo,L.combo);if(L.combo>=3)hook("combo",L.combo)}else{if(L.combo>=3)hook("comboBreak",L.combo);L.combo=0}
     hook("gate",{good:r.good,q:isQ?gn:null,gold:L.goldT>0});
     if(L.chase&&L.chase.sprint){L.chase=null;L.fast=1;popW("门关上了，甩掉了！","good");hook("escaped")}checkDead()}
-   else if(o.type==="blade"&&rz<=0){o.done=1;if(Math.abs(L.x-o.x)<o.w+crowdR()/RW*.9){const n=Math.max(1,Math.ceil(total(L.c)*.15*R.up.blade));lose(L.c,n);popW(`刀片 −${n}`,"bad");SFX.blade();L.shake=10;loseGold();checkDead()}}
-   else if(o.type==="hammer"&&rz<=0){o.done=1;if(hammerDown(o)&&Math.abs(L.x-o.x)<.5){const n=loseFrac(L.c,.22*R.up.blade);popW(`大锤 −${n}`,"bad");SFX.hammer();L.shake=16;hook("quip","hammer");hook("hammerHit");loseGold();checkDead()}else{popW("躲过大锤！","good")}}
+   else if(o.type==="blade"&&rz<=0){o.done=1;if(Math.abs(L.x-o.x)<o.w+crowdR()/RW*.9){const n=Math.max(1,Math.ceil(total(L.c)*.15*R.up.blade));lose(L.c,n);popW(`刀片 −${n}`,"bad");SFX.blade();L.shake=10;flyN("me",null,L.x,0,Math.min(8,2+Math.floor(n/10)));loseGold();checkDead()}}
+   else if(o.type==="hammer"&&rz<=0){o.done=1;if(hammerDown(o)&&Math.abs(L.x-o.x)<.5){const n=loseFrac(L.c,.22*R.up.blade);popW(`大锤 −${n}`,"bad");SFX.hammer();L.shake=16;flyN("me",null,L.x,0,Math.min(10,3+Math.floor(n/10)));hook("quip","hammer");hook("hammerHit");loseGold();checkDead()}else{popW("躲过大锤！","good")}}
    else if(o.type==="pit"&&rz<=0){o.done=1;const t=total(L.c),safe=L.c.chick*4;if(t>safe){const n=Math.ceil((t-safe)*.5);lose(L.c,n);popW(`掉坑 −${n}`,"bad");SFX.fall();L.shake=8;loseGold()}else{popW("奶鸡带着大家飞过去了！","good");SFX.flap()}checkDead()}
    else if(o.type==="mud"){if(rz<=0&&rz>-o.len){const inMud=o.side<0?L.x<0:L.x>0;if(inMud){L.fast=.55;if(!o.hit){o.hit=1;const n=loseFrac(L.c,.12);popW(`陷进泥里 −${n}`,"bad");SFX.mud();hook("quip","mud");hook("mudHit");checkDead()}}else if(!L.chase)L.fast=1}
     else if(rz<=-o.len){o.done=1;if(!L.chase)L.fast=1}}
-   else if(o.type==="squad"&&rz<=1.5){o.done=1;L.mode="fight";L.fight={o,n:o.n,t:0};SFX.clash()}
+   else if(o.type==="squad"&&rz<=1.5&&!o.hitting&&!L.clash){o.hitting=1;startClash(o,false)}
+   else if(o.type==="squad"&&o.hitting){o.z=L.d+1.2}
    else if(o.type==="coin"&&rz<=0){o.done=1;if(Math.abs(L.x-o.x)<.38){const head=rnd()<.5;const t0=total(L.c);if(head){for(const k of FAM_K)L.c[k]*=2;capC(L.c);popW(`正面！×2`,"good");SFX.coinWin()}else{for(const k of FAM_K)L.c[k]=Math.max(k==="frog"?1:0,Math.floor(L.c[k]/2));popW(`反面…÷2`,"bad");SFX.gateBad();L.shake=8}hook("quip","coin");hook("coin",head)}}
    else if(o.type==="drop"&&rz<=0){o.done=1;if(Math.abs(L.x-o.x)<.32){L.c.frog+=o.v;capC(L.c);o.got=1;popW(`接住 +${o.v}`,"good");SFX.catch_();hook("drop")}}
    else if(o.type==="mark"&&rz<=0){o.done=1;hook("quip",o.ev)}
@@ -174,13 +178,14 @@ function step(dt){if(!L)return;L.t+=dt;L.shake=Math.max(0,L.shake-dt*30);
   const p=power(L.c);if(p<=0){L.mode="dead";return}const used=Math.min(k,p);F_.n-=used;F_.acc=(F_.acc||0)+used;if(F_.acc>=1){const q=Math.floor(F_.acc);F_.acc-=q;lose(L.c,q,true)}if(Math.random()<dt*14)SFX.hit();
   if(total(L.c)<=0){L.mode="dead";SFX.lose();return}if(F_.n<=0.001){if(F_.acc>0.5)lose(L.c,1,true);if(total(L.c)<=0){L.mode="dead";SFX.lose();return}L.mode="run";popW(F_.back?"打退了偷袭！":"小队打赢了！","good");SFX.win2();hook("fightWin",{back:!!F_.back});if(L.goldFrog&&Math.random()<.3)loseGold("被敌人撞飞了")}}
  else if(L.mode==="boss"){const B=L.bossFx;B.t+=dt;const slow=B.o.mini?3:6;L.frozen=Math.max(0,L.frozen-dt);const dps=power(L.c)*.9*R.up.boss/slow*(L.frozen>0?.65:1);B.hp-=dps*dt;B.acc+=B.o.atk*dt*.9/slow;
-  if(!B.o.mini){if(!B.tele){B.next=(B.next==null?.7:B.next)-dt;if(B.next<=0){const sk=BOSS_SK[B.o.bi||0];B.tele={side:Math.random()<.5?-1:1,t:0,dur:1.05,n:sk[0],kind:sk[1]};SFX.warn();hook("skillWarn",B.tele)}}
+  if(!B.o.mini&&B.hp>0){if(!B.tele){B.next=(B.next==null?.7:B.next)-dt;if(B.next<=0){const sk=BOSS_SK[B.o.bi||0];B.tele={side:Math.random()<.5?-1:1,t:0,dur:1.05,n:sk[0],kind:sk[1]};SFX.warn();hook("skillWarn",B.tele)}}
    else{const T=B.tele;T.t+=dt;if(T.t>=T.dur){const inZ=T.side<0?L.x<0:L.x>0;B.tele=null;B.next=1.6+Math.random()*.8;
     if(inZ){if(T.kind==="dmg"){const n=loseFrac(L.c,.13);popW(`${T.n} −${n}`,"bad");SFX.hammer();L.shake=18;loseGold()}else if(T.kind==="freeze"){L.frozen=3;popW("冻住了！输出变慢","bad");SFX.freeze()}else{B.hp=Math.min(B.o.max,B.hp+B.o.max*.15);popW("岩甲回血 +15%","bad");SFX.gateBad()}hook("skill",{hit:1})}
-    else{popW("躲开了！","good");SFX.flap();hook("skill",{hit:0})}}}}if(B.acc>=1){const n=Math.floor(B.acc);B.acc-=n;lose(L.c,n,true)}
+    else{popW("躲开了！","good");SFX.flap();hook("skill",{hit:0})}}}}if(B.acc>=1){const n=Math.floor(B.acc);B.acc-=n;lose(L.c,n,true);B.fa=(B.fa||0)+n}
+  L.d+=SPEED*.28*dt;B.o.z=L.d+6;B.ft=(B.ft||0)-dt;if(B.ft<=0){B.ft=.07;flyN("me",null,L.x,0,B.fa>0?Math.min(3,1+Math.floor(B.fa/Math.max(1,total(L.c)/20))):0);B.fa=0;if(Math.random()<.5)flyN("foe",FOE_IMG[0],0,6,0)}
   if(Math.random()<dt*10)SFX.hit();
   if(total(L.c)<=0){L.mode="dead";SFX.lose();return}
-  if(B.hp<=0){B.hp=0;R.bosses++;SFX.bossDown();L.shake=16;popW(`打倒了 ${B.o.n}！`,"good");hook("bossDown",B.o);if(B.o.mini){L.mode="run";L.bossFx=null}else toStack()}}
+  if(B.hp<=0){B.hp=0;R.bosses++;SFX.bossDown();L.shake=16;popW(`打倒了 ${B.o.n}！`,"good");hook("bossDown",B.o);{const s6=pS(6);L.fly.push({img:B.o.img,big:1,x:pX(0,6),y:pY(6),vx:(Math.random()<.5?-1:1)*220,vy:-1500,r:0,vr:(Math.random()<.5?-1:1)*7,sz:(B.o.mini?380:560)*s6,t:0})}B.o.gone=1;if(B.o.mini){L.mode="run";L.bossFx=null}else toStack()}}
  else if(L.mode==="stack"){const S=L.stack;S.t+=dt;const target=S.n;S.h=Math.min(target,S.h+Math.max(8,target*.9)*dt);
   const lvl=stackLevel(Math.floor(S.h));if(lvl!==S.lvl){S.lvl=lvl;SFX.stackUp(lvl)}
   if(S.h>=target&&S.t>1.2&&!S.done){S.done=1;S.mult=STACK_M[stackLevel(target)]*R.up.stack;S.combo=L.maxCombo;S.cmul=1+Math.min(1,L.maxCombo*.05);S.gold=L.goldFrog?2:1;S.gain=Math.round(target*S.mult*S.cmul*S.gold);R.score+=S.gain;if(S.gold>1)R.golds++;
@@ -190,7 +195,21 @@ function loseGold(why){if(!L.goldFrog)return;L.goldFrog=false;L.pops.push({t:0,t
 function toStack(){if(L.goldFrog){popW("金奶蛙到终点！分数 ×2","good");hook("goldHome")}L.mode="stack";L.fast=1;L.chase=null;L.bossFx=null;L.stack={n:total(L.c),t:0,h:0,c:{...L.c}}}
 /* 背后偷袭的两个选择 */
 function chaseSprint(){const C=L&&L.chase;if(!C||C.sprint)return;C.sprint=1;L.fast=1.9;const n=loseFrac(L.c,.1);popW(`冲刺！累倒 ${n} 只`,"bad");hook("sprint");checkDead()}
-function chaseFight(){const C=L&&L.chase;if(!C||C.sprint)return;L.chase=null;L.fast=1;const n=Math.max(1,Math.round(C.n*.6));L.mode="fight";L.fight={o:{n,img:C.img,x:L.x},n,t:0,back:1};SFX.clash();popW("回头打！","good")}
+function chaseFight(){const C=L&&L.chase;if(!C||C.sprint||L.clash)return;L.chase=null;L.fast=1;const n=Math.max(1,Math.round(C.n*.6));startClash({n,img:C.img,x:L.x},true);popW("回头打！","good")}
+/* 撞上去：队伍不停，半秒内两边对撞，被撞掉的都飞出去 */
+function startClash(o,back){L.clash={o,n:o.n,n0:o.n,t:0,back,acc:0};L.fast=.8;SFX.clash();L.shake=8}
+function clashStep(dt){const C=L.clash;C.t+=dt;const rate=Math.max(24,C.n0/.45);const k=Math.min(C.n,rate*dt);const p=power(L.c);
+ const used=Math.min(k,p);C.n-=used;C.acc+=used;let lost=0;if(C.acc>=1){lost=Math.floor(C.acc);C.acc-=lost;lose(L.c,lost,true)}
+ const rz=C.back?-1.2:1.2;C.o.n=Math.max(0,C.n);
+ if(used>0){flyN("foe",C.o.img,C.o.x||L.x,rz,Math.min(4,Math.ceil(used/Math.max(1,C.n0/14))))}if(lost>0)flyN("me",null,L.x,0,Math.min(4,Math.ceil(lost/Math.max(1,total(L.c)/25+1))));
+ if(Math.random()<dt*16)SFX.hit();
+ if(total(L.c)<=0){L.clash=null;L.mode="dead";SFX.lose();return}
+ if(C.n<=0.001){if(C.acc>0.5)lose(L.c,1,true);if(total(L.c)<=0){L.clash=null;L.mode="dead";SFX.lose();return}
+  if(!C.back)C.o.done=1;L.clash=null;L.fast=1;popW(C.back?"打退了偷袭！":"撞飞了！","good");SFX.win2();hook("fightWin",{back:!!C.back});if(L.goldFrog&&Math.random()<.3)loseGold("被敌人撞飞了")}}
+/* 飞出去的小家伙：屏幕坐标里的抛物线 */
+const FAMI=()=>{const t=total(L.c)||1;const r=Math.random()*t;let a=0;for(const k of FAM_K){a+=L.c[k];if(r<a)return FAM[k].img}return"nw"};
+function flyN(side,img,x,rz,n){if(!L.fly)return;const s=pS(rz),sx=pX(x,rz),sy=pY(rz);for(let i=0;i<n&&L.fly.length<110;i++){const dir=Math.random()<.5?-1:1;
+ L.fly.push({img:side==="me"?FAMI():img,foe:side==="foe",x:sx+(Math.random()-.5)*120*s,y:sy-30*s,vx:dir*(250+Math.random()*650),vy:-(800+Math.random()*700),r:0,vr:(Math.random()-.5)*16,sz:(side==="me"?84:86*Math.max(.8,s)),t:0})}}
 const gShift=o=>o.mv?Math.sin(L.t*1.3+o.ph)*.45:0;
 const hammerDown=o=>((L.t+o.ph)%o.per)/o.per>.55;
 function stackLevel(n){let i=0;while(i+1<STACK_T.length&&n>=STACK_T[i+1])i++;return i}
