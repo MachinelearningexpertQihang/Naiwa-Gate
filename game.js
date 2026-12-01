@@ -2,14 +2,15 @@
    竖屏 720×1280。一队奶蛙往前跑，左右拖动选门：+N、×N、−N、÷N、家族门。
    路上有刀片、坑、敌人小队；终点打首领，打完剩下的奶蛙叠罗汉，叠得越高倍数越大。
    画面：一张 canvas 画伪 3D 的路和所有东西；按钮和弹窗用 DOM。 */
-const W=720,H=1280,HY=330,F=4320,ZC=6,RW=300,SPEED=15,FAR=120;
+const W=720,F=4320,ZC=6,RW=300,SPEED=15,FAR=120,HUD_H=130;
+let H=1280,HY=330;   // 高屏手机上舞台会拉长：H 最多 1600，地平线跟着往下挪
 const VER="0.1";
 const FAM={frog:{n:"奶蛙",img:"nw",c:"#7bd06b"},cat:{n:"奶猫",img:"ct",c:"#ff8fb1"},chick:{n:"奶鸡",img:"ck",c:"#ffd23f"},horse:{n:"奶马",img:"hr",c:"#f0a54a"}};
 const FAM_K=["frog","cat","chick","horse"];
 const FOE_IMG=["e_v_ms","e_sne","e_dga","e_hrl","e_ckb","e_hs","e_egs","e_v_ck"];
 const BOSS_IMG=["xg","v_champ","v_brock","v_lava","v_snowk2","v_bdragon","bx"];
 const BOSS_N=["大肚奶蛙","奶蛙斗士","岩甲奶蛙","熔岩奶蛙","雪球大王","深渊龙蛙","奶蛙大魔王"];
-const BGS=["swamp","forest","sky"];
+const BGS=["sky","swamp","ice","teaarena","sea","low2","gears"];
 const STACK_T=[0,5,15,30,60,100,200,400,800,1600],STACK_M=[1,1.2,1.5,2,3,4,5,7,10,15];
 
 /* ---------- 图片 ---------- */
@@ -75,7 +76,8 @@ function step(dt){if(!L)return;L.t+=dt;L.shake=Math.max(0,L.shake-dt*30);
  if(L.mode==="run"){const d0=L.d;L.d+=SPEED*dt*(L.fast||1);
   for(const o of L.objs){if(o.done)continue;const rz=o.z-L.d;
    if(o.type==="blade"&&o.sp){o.x=Math.sin(L.t*o.sp*2+o.ph)*.55}
-   if(o.type==="gates"&&rz<=0){o.done=1;const side=L.x<0?o.L:o.R;o.took=L.x<0?"L":"R";const r=gateApply(side,L.c);R.gates++;L.flash={c:r.good?"#7dff8a":"#ff4a4a",t:0};L.squash=r.good?1:-1;popW(r.txt,r.good?"good":"bad");r.good?SFX.gateGood(side.op):SFX.gateBad();if(!r.good)L.shake=6;checkDead()}
+   if(o.type==="squad"&&rz<36){o.x=(o.x||0)+(L.x*.85-(o.x||0))*Math.min(1,dt*1.2)}
+   if(o.type==="gates"&&rz<=0){o.done=1;const side=L.x<0?o.L:o.R;o.took=L.x<0?"L":"R";const r=gateApply(side,L.c);R.gates++;L.flash={c:r.good?"#ffffff":"#e5191c",t:0};L.squash=r.good?1:-1;popW(r.txt,r.good?"good":"bad");r.good?SFX.gateGood(side.op):SFX.gateBad();if(!r.good)L.shake=6;checkDead()}
    else if(o.type==="blade"&&rz<=0){o.done=1;if(Math.abs(L.x-o.x)<o.w+crowdR()/RW*.9){const n=Math.max(1,Math.ceil(total(L.c)*.15*R.up.blade));lose(L.c,n);popW(`刀片 −${n}`,"bad");SFX.blade();L.shake=10;checkDead()}}
    else if(o.type==="pit"&&rz<=0){o.done=1;const t=total(L.c),safe=L.c.chick*4;if(t>safe){const n=Math.ceil((t-safe)*.5);lose(L.c,n);popW(`掉坑 −${n}`,"bad");SFX.fall();L.shake=8}else{popW("奶鸡带着大家飞过去了！","good");SFX.flap()}checkDead()}
    else if(o.type==="squad"&&rz<=1.5){o.done=1;L.mode="fight";L.fight={o,n:o.n,t:0};SFX.clash()}

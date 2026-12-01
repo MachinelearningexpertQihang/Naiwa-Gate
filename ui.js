@@ -19,7 +19,9 @@ Object.assign(SFX,{
  lose:()=>{sx("thud",.7,.7);tone(196,.5,"sawtooth",.06,98)}});
 
 /* ---------- 屏幕适配：竖屏舞台 720×1280；横屏两边是模糊的背景 ---------- */
-function fit(){const st=$("#stage");const w=innerWidth,h=innerHeight;const s=Math.min(w/720,h/1280);st.style.transform=`translate(${(w-720*s)/2}px,${(h-1280*s)/2}px) scale(${s})`;st._s=s}
+function fit(){const st=$("#stage"),cv=$("#cv");const w=innerWidth,h=innerHeight;const nh=Math.round(Math.max(1280,Math.min(1600,h*720/w)));
+ if(nh!==H){H=nh;HY=330+Math.round((H-1280)*.6);cv.height=H;cv.style.height=H+"px";st.style.height=H+"px";for(const k in SKY)delete SKY[k]}
+ const s=Math.min(w/720,h/H);st.style.transform=`translate(${(w-720*s)/2}px,${(h-H*s)/2}px) scale(${s})`;st._s=s}
 addEventListener("resize",fit);
 
 /* ---------- 画面 ---------- */
@@ -49,24 +51,24 @@ function go(){startLevel();SHOWN=null;closeOv();$("#hud").classList.add("on");ba
  if(!MT.hint){MT.hint=1;saveMeta();PAUSED=true;ov(`<div class="box hint"><h2>怎么玩</h2><p>手指在屏幕上<b>左右拖</b>，带着奶蛙穿过数字门。</p><p><span class="gd">蓝门</span>是好门（+、×），<span class="bd">红门</span>是坏门（−、÷）。</p>
   <p><b>奶猫</b>：过好门多拉几只　<b>奶鸡</b>：带大家飞过坑（1 只带 3 只）　<b>奶马</b>：打架一只顶两只</p><p>躲开刀片，打赢小队，终点打首领，剩下的奶蛙<b>叠罗汉</b>，叠得越高分越多。</p><button class="btn gold" id="hOk">开跑</button></div>`);$("#hOk").onclick=()=>{closeOv();PAUSED=false}}}
 function banner(t,sub){const b=$("#banner");b.innerHTML=`<b>${t}</b><small>${sub||""}</small>`;b.classList.remove("on");void b.offsetWidth;b.classList.add("on")}
-function levelClear(){if(!L||L.mode!=="clear")return;R.lv++;if(R.lv>MT.bestLv)MT.bestLv=R.lv;saveMeta();upgradePick()}
+function levelClear(){if(!L||L.mode!=="clear")return;L.panelOff=1;R.lv++;if(R.lv>MT.bestLv)MT.bestLv=R.lv;saveMeta();upgradePick()}
 const UPS=[
- {k:"start",n:"起步 +5",d:"每关开局多 5 只奶蛙",f:u=>u.start+=5},
- {k:"horse",n:"开局带 3 只奶马",d:"奶马打架一只顶两只",f:u=>u.horse+=3},
- {k:"chick",n:"开局带 3 只奶鸡",d:"1 只奶鸡能带 3 只飞过坑",f:u=>u.chick+=3},
- {k:"cat",n:"开局带 5 只奶猫",d:"每过一道好门，多来几只",f:u=>u.cat+=5},
- {k:"xb",n:"× 门再 +1",d:"×2 门变成 ×3",f:u=>u.xb+=1,max:2},
- {k:"pb",n:"+ 门多一半",d:"+10 门变成 +15",f:u=>u.pb+=1,max:3},
- {k:"boss",n:"首领伤害 +20%",d:"打首领更快",f:u=>u.boss=+(u.boss+.2).toFixed(2)},
- {k:"shield",n:"护盾",d:"每关第一道坏门不算数",f:u=>u.shield+=1,max:2},
- {k:"blade",n:"铁皮奶蛙",d:"刀片少砍一半",f:u=>u.blade=+(u.blade*.5).toFixed(3),max:2},
- {k:"stack",n:"叠罗汉高手",d:"叠罗汉的倍数 ×1.2",f:u=>u.stack=+(u.stack*1.2).toFixed(3)}];
-const UP_IC={start:"nw",horse:"hr",chick:"ck",cat:"ct"};const UP_SYM={xb:"×",pb:"+",boss:"斗",shield:"盾",blade:"甲",stack:"叠"};
+ {k:"start",n:"招兵奶蛙",img:"n2",r:"C",d:"每关开局多 5 只奶蛙",f:u=>u.start+=5},
+ {k:"horse",n:"奶马队长",img:"hr",r:"C",d:"开局带 3 只奶马，打架一只顶两只",f:u=>u.horse+=3},
+ {k:"chick",n:"奶鸡飞行队",img:"ck",r:"C",d:"开局带 3 只奶鸡，1 只能带 3 只飞过坑",f:u=>u.chick+=3},
+ {k:"cat",n:"奶猫拉拉队",img:"ct",r:"C",d:"开局带 5 只奶猫，每过一道好门多来几只",f:u=>u.cat+=5},
+ {k:"pb",n:"卖糖小奶鼠",img:"msj",r:"C",d:"+ 门多一半：+10 变成 +15",f:u=>u.pb+=1,max:3},
+ {k:"stack",n:"叠罗汉大师",img:"i5",r:"C",d:"叠罗汉的倍数 ×1.2",f:u=>u.stack=+(u.stack*1.2).toFixed(3)},
+ {k:"xb",n:"翻倍仙人",img:"v_sage",r:"R",d:"× 门再 +1：×2 变成 ×3",f:u=>u.xb+=1,max:2},
+ {k:"boss",n:"不灭的斗士",img:"v_champ",r:"R",d:"打首领的伤害 +20%",f:u=>u.boss=+(u.boss+.2).toFixed(2)},
+ {k:"shield",n:"盾斗士",img:"v_shielder",r:"R",d:"每关第一道坏门不算数",f:u=>u.shield+=1,max:2},
+ {k:"blade",n:"铁皮骑士",img:"kn",r:"R",d:"刀片少砍一半",f:u=>u.blade=+(u.blade*.5).toFixed(3),max:2}];
+const RAR={C:"普通",R:"稀有"};
 function upgradePick(){const S=L.stack;const cnt={};for(const x of R.ups)cnt[x]=(cnt[x]||0)+1;const pool=UPS.filter(u=>!u.max||(cnt[u.k]||0)<u.max);const ch=[];while(ch.length<3&&pool.length){ch.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}
  ov(`<div class="upBox"><div class="upHead"><small>第 ${R.lv} 关</small><h2>过关！</h2><div class="upStat"><span>叠了<b>${S.n.toLocaleString()}</b>只</span><span>倍数<b>×${+S.mult.toFixed(2)}</b></span><span>得分<b class="cu" data-v="${S.gain}">0</b></span></div></div>
- <p class="upTip">挑一个，下一关开始生效</p><div class="upRow">${ch.map((u,i)=>`<button class="upC" data-i="${i}" style="--d:${i*.08}s"><i class="ic">${UP_IC[u.k]?`<img src="img/${UP_IC[u.k]}.webp">`:`<span>${UP_SYM[u.k]||"★"}</span>`}</i><b>${u.n}</b><small>${u.d}</small>${cnt[u.k]?`<em>已有 ${cnt[u.k]}</em>`:""}</button>`).join("")}</div></div>`,"up");
+ <p class="upTip">挑一个伙伴，下一关开始帮你</p><div class="upRow">${ch.map((u,i)=>`<button class="upC" data-i="${i}" style="--d:${i*.08}s"><span class="rar r${u.r}">${RAR[u.r]}</span><div class="pc r${u.r}"><div class="pcIn"><i class="pcBg"></i><img src="img/${u.img}.webp"><b class="pcN">${u.n}</b><i class="pcShine"></i></div></div><small>${u.d}</small>${cnt[u.k]?`<em>已有 ${cnt[u.k]}</em>`:""}</button>`).join("")}</div></div>`,"up");
  countUp($(".upStat .cu"));
- $$(".upC").forEach(b=>b.onclick=()=>{const u=ch[+b.dataset.i];b.classList.add("pick");u.f(R.up);R.ups.push(u.k);SFX.win2();setTimeout(go,280)});window.__UPS=ch}
+ $$(".upC").forEach(b=>b.onclick=()=>{const u=ch[+b.dataset.i];b.classList.add("pick");u.f(R.up);R.ups.push(u.k);SFX.win2();setTimeout(go,320)});window.__UPS=ch}
 function countUp(el,ms=700){if(!el)return;const v=+el.dataset.v,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms);el.textContent=Math.round(v*(1-Math.pow(1-k,3))).toLocaleString();if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function gameOver(){if(!L||L.mode!=="dead")return;$("#hud").classList.remove("on");const rec=R.score>MT.best;if(rec)MT.best=R.score;if(R.lv>MT.bestLv)MT.bestLv=R.lv;saveMeta();try{LB.submit(1,R.score)}catch(e){}
  ov(`<div class="overBox"><img class="ovPic" src="img/${L.objs[L.objs.length-1].img}.webp"><h2>奶蛙都跑没了</h2>
