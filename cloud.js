@@ -9,6 +9,7 @@ const NGC={st:"off",last:"",busy:false,
  async wait(){if(!document.querySelector('script[src*="toy-sdk"]'))return false;for(let i=0;i<60&&!window.toy;i++)await new Promise(r=>setTimeout(r,300));return !!window.toy},
  merge(a,b){/* 把 b 合进 a：数字取大，对象逐项合并，数组取并集，其他 a 没有才用 b */
   for(const k in b){const x=a[k],y=b[k];
+   if(k==="endSave"){if(y&&y.t&&(!x||!x.t||y.t>x.t))a[k]=y;continue}/* 无尽存档整份比较新旧，不拆开合并 */
    if(typeof y==="number"&&typeof x==="number")a[k]=Math.max(x,y);
    else if(Array.isArray(y)){const s=Array.isArray(x)?x.slice():[];y.forEach(v=>{if(!s.some(w=>JSON.stringify(w)===JSON.stringify(v)))s.push(v)});a[k]=s}
    else if(y&&typeof y==="object"){if(!x||typeof x!=="object"||Array.isArray(x))a[k]={};this.merge(a[k],y)}
