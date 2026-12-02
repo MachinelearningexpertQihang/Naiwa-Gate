@@ -1,0 +1,1 @@
+{const _go=go;go=function(){try{if(window.IAP233&&!IAP233.owned()&&!(R&&R.mode==="camp"&&R.lv<=1)){const a=arguments,t=this;IAP233.wall("start",()=>_go.apply(t,a),()=>{try{closeOv()}catch(e){}try{titleScreen()}catch(e){}});return}}catch(e){}return _go.apply(this,arguments)}}
