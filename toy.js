@@ -14,8 +14,8 @@ const LB={cache:{},T:16000000,
  async get(per){const k=per,c=this.cache[k];if(c&&Date.now()-c.t<60000)return c;const o={t:Date.now(),list:[],me:null};
   try{o.list=await TOY.timeout(toy.getRankList({board:1,period:per,limit:50}),8000)||[];o.me=toy.getMyRank?await TOY.timeout(toy.getMyRank({board:1,period:per}),8000).catch(()=>null):null}catch(e){o.err=1}if(!o.err)this.cache[k]=o;return o}};
 const cleanName=s=>String(s||"奶蛙").replace(/[<>&"]/g,"").slice(0,12);
-async function rankScreen(){let per="week";try{LB.resend()}catch(e){}
- const draw=async()=>{ov(`<div class="box rank"><h2>排行榜 · 最高分</h2><div class="rkTabs">${[["week","本周"],["all","总榜"]].map(([k,v])=>`<button class="btn sm ${k===per?"gold":"dark"}" data-p="${k}">${v}</button>`).join("")}</div>
+async function rankScreen(){let per="all";try{LB.resend()}catch(e){}
+ const draw=async()=>{ov(`<div class="box rank"><h2>排行榜 · 最高分</h2><div class="rkTabs">${[["all","总榜"],["week","本周"]].map(([k,v])=>`<button class="btn sm ${k===per?"gold":"dark"}" data-p="${k}">${v}</button>`).join("")}</div>
   <p class="rkMe">我的最高分：<b>${LB.fmt(MT.best)}</b></p><div class="rkList" id="rkList">${LB.ok()?"<p>正在读取……</p>":"<p>在 B站 里打开游戏，就能看到全服排行榜。</p>"}</div><button class="btn" id="rkOk">关上</button></div>`);
   $$(".rkTabs [data-p]").forEach(b=>b.onclick=()=>{per=b.dataset.p;draw()});$("#rkOk").onclick=titleScreen;
   if(!LB.ok())return;const o=await LB.get(per);const el=$("#rkList");if(!el)return;if(o.err){el.innerHTML="<p>全服榜暂时连不上，稍后再试。</p>";return}

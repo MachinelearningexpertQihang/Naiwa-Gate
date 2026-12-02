@@ -5,7 +5,7 @@
    画面：一张 canvas 画伪 3D 的路和所有东西；按钮和弹窗用 DOM。 */
 const W=720,F=4320,ZC=6,RW=300,SPEED=15,FAR=120,HUD_H=130;
 let H=1280,HY=330;   // 高屏手机上舞台会拉长：H 最多 1600，地平线跟着往下挪
-const VER="1.2";
+const VER="1.2.1";
 const FAM={frog:{n:"奶蛙",img:"nw",c:"#7bd06b"},cat:{n:"奶猫",img:"ct",c:"#ff8fb1"},chick:{n:"奶鸡",img:"ck",c:"#ffd23f"},horse:{n:"奶马",img:"hr",c:"#f0a54a"}};
 const FAM_K=["frog","cat","chick","horse"];
 const FOE_IMG=["e_v_ms","e_sne","e_dga","e_hrl","e_ckb","e_hs","e_egs","e_v_ck"];
