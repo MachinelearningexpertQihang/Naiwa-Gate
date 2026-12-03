@@ -31,5 +31,15 @@ async function revive(o){const s=await support();if(!s){try{o.no&&o.no()}catch(e
  no.onclick=()=>{if(busy)return;d.remove();try{o.no&&o.no()}catch(e){}};
  go.onclick=async()=>{if(busy)return;go.disabled=true;no.disabled=true;go.textContent="广告加载中…";st.textContent="";const v=await play();go.disabled=false;no.disabled=false;go.textContent="▶ 观看激励视频复活";
   if(v==="ok"){d.remove();try{o.ok&&o.ok()}catch(e){}toast("复活成功！");return}st.textContent=why(v)}}
-window.IAA233={support,revive,bindBtn,supported:()=>sup===true};
+/* 通用：看完一段激励视频拿奖励（推币机：补奶蛙币）。o={head,desc,btn,ok,no,nosup} */
+async function reward(o){const s=await support();if(!s){try{window.IAP233&&IAP233._toast(o.nosup||"当前环境暂时看不了广告")}catch(e){}try{o.no&&o.no()}catch(e){}return}
+ try{window.IAP233&&IAP233._css()}catch(e){}const L=o.btn||"▶ 观看激励视频";
+ const host=C.root&&document.querySelector(C.root)||document.body;const d=document.createElement("div");d.className="i233 w a"+(C.root?" st":"");
+ d.innerHTML=`<div class="ib" role="dialog" aria-modal="true"><div class="iq">奶蛙工作室</div><h3>${o.head||"看广告领奖励"}</h3><p class="id">${o.desc||""}</p>
+  <button class="ig" type="button">${L}</button><button class="in" type="button">${o.cancel||"不用了"}</button><p class="is" aria-live="polite"></p></div>`;
+ host.appendChild(d);const go=d.querySelector(".ig"),no=d.querySelector(".in"),st=d.querySelector(".is");
+ no.onclick=()=>{if(busy)return;d.remove();try{o.no&&o.no()}catch(e){}};
+ go.onclick=async()=>{if(busy)return;go.disabled=true;no.disabled=true;go.textContent="广告加载中…";st.textContent="";const v=await play();go.disabled=false;no.disabled=false;go.textContent=L;
+  if(v==="ok"){d.remove();try{o.ok&&o.ok()}catch(e){}return}st.textContent=v==="close"||v==="skip"?"广告没看完，这次没有奖励":v==="busy"?"广告正在播放":"广告暂时加载不出来，可以再试一次"}}
+window.IAA233={support,revive,bindBtn,reward,supported:()=>sup===true};
 })();

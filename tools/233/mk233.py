@@ -40,6 +40,8 @@ import sponsor233
 sponsor233.run(G,OUT)
 import debili
 _left=debili.run(G,OUT)
+if G=="pusher":
+    h=open(idx,encoding="utf8").read();h=h.replace("</head>","<style>#tmBtn{top:calc(170px + env(safe-area-inset-top))!important}</style>\n</head>",1);open(idx,"w",encoding="utf8").write(h)
 print(G,"debili: generic scrub in",_left)
 left=[x for x in ("toy-sdk.js\"","follow.js","bili.js") if x in h]
 js=sorted([f for f in os.listdir(OUT) if f.endswith(".js")],key=lambda f:(not f.startswith("game"),f))

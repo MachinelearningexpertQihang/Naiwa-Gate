@@ -53,24 +53,25 @@ for f in rm:
     if os.path.exists(p):os.remove(p)
 # ---------- TapTap 能力：云存档（整份 localStorage）+ 看激励视频复活 ----------
 SDK=os.path.join(HERE,"tapsdk");IAP=os.path.join(HERE,"iap")
-INFO={"tower":("奶蛙之塔","#stage","landscape"),"pai":("奶蛙牌","#stage","landscape"),"zhua":("抓奶蛙","","portrait"),"gates":("数字门 · 奶蛙军团","","portrait")}
+INFO={"pusher":("奶蛙推币机","","portrait"),"tower":("奶蛙之塔","#stage","landscape"),"pai":("奶蛙牌","#stage","landscape"),"zhua":("抓奶蛙","","portrait"),"gates":("数字门 · 奶蛙军团","","portrait")}
 import json
 ADS=json.load(open(os.path.join(SDK,"ads.json"))) if os.path.exists(os.path.join(SDK,"ads.json")) else {}
-name,root,ori=INFO[G];cfg={"game":name,"root":root or None,"ad":ADS.get(G,{})}
+LBS=json.load(open(os.path.join(SDK,"lb.json"))) if os.path.exists(os.path.join(SDK,"lb.json")) else {}
+name,root,ori=INFO[G];cfg={"game":name,"root":root or None,"ad":ADS.get(G,{}),"lb":LBS.get(G,{})}
 open(os.path.join(OUT,"tap_cfg.js"),"w",encoding="utf8").write("window.TAP_CFG="+json.dumps(cfg,ensure_ascii=False)+";\n")
 src=open(os.path.join(IAP,"iap233.js"),encoding="utf8").read()
 css=re.search(r"const css=`.*?`;",src,re.S).group(0).replace("C.root","(C.root)").replace("C.accent","(C.accent)")
 toast=re.search(r"function toast\(t\)\{.*?\}catch\(e\)\{\}\}",src,re.S).group(0)
 stub="/* TapTap 版：不收钱。只借用弹窗样式和小提示，给复活窗用 */\n(function(){const C=window.TAP_CFG||{};"+css+"\nfunction addCss(){if(document.getElementById(\"i233css\"))return;const s=document.createElement(\"style\");s.id=\"i233css\";s.textContent=css;document.head.appendChild(s)}\n"+toast+"\nwindow.IAP233={_css:addCss,_toast:toast,pass:()=>true,wall(){},owned:()=>true,plays:()=>0,left:()=>99,sponsor(){}}})();\n"
 open(os.path.join(OUT,"tap_ui.js"),"w",encoding="utf8").write(stub)
-shutil.copy(os.path.join(SDK,"iaaTap.js"),os.path.join(OUT,"iaaTap.js"));shutil.copy(os.path.join(SDK,"tapcloud.js"),os.path.join(OUT,"tapcloud.js"))
-tags='<script src="tap_cfg.js"></script><script src="tap_ui.js"></script><script src="iaaTap.js"></script>'
+shutil.copy(os.path.join(SDK,"iaaTap.js"),os.path.join(OUT,"iaaTap.js"));shutil.copy(os.path.join(SDK,"tapcloud.js"),os.path.join(OUT,"tapcloud.js"));shutil.copy(os.path.join(SDK,"taplb.js"),os.path.join(OUT,"taplb.js"))
+tags='<script src="tap_ui.js"></script><script src="iaaTap.js"></script>'
 hp=os.path.join(IAP,G+"_hook.js")
 if os.path.exists(hp):
     hk=open(hp,encoding="utf8").read();i=hk.find("/* 赞助支持");hk=hk[:i] if i>=0 else hk
     open(os.path.join(OUT,"iap_hook.js"),"w",encoding="utf8").write(hk);tags+='<script src="iap_hook.js"></script>'
 h=rd("index.html");assert h.count("</body>")==1 and h.count("<head>")==1
-h=h.replace("<head>",'<head><script src="tapcloud.js"></script>',1).replace("</body>",tags+"\n</body>")
+h=h.replace("<head>",'<head><script src="tap_cfg.js"></script><script src="tapcloud.js"></script><script src="taplb.js"></script>',1).replace("</body>",tags+"\n</body>")
 wr("index.html",h)
 if G=="zhua":
     gj=[f for f in os.listdir(OUT) if re.match(r"game\.[0-9a-f]+\.js$",f)][0];s2=rd(gj)
@@ -78,6 +79,8 @@ if G=="zhua":
     wr(gj,s2)
 sys.path.insert(0,HERE);import debili
 debili.run(G,OUT)
+# TapTap 有排行榜：把 233 那套「藏排行榜按钮」改成只藏云存档按钮
+h=rd("index.html");h=h.replace(debili.COMMON_CSS,"#sCloud,#stCloud,#title #sCloud{display:none!important}");wr("index.html",h)
 # ---------- 233 的说法换成 TapTap ----------
 for root,_,fs in os.walk(OUT):
     for f in fs:
