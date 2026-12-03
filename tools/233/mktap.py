@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""TapTap H5 版：从 B站 包做出 TapTap 用的 zip
+- 去掉 B站 SDK、关注门槛、站外引导、排行榜/云存档入口、所有「B站」字样（复用 233 那套 debili 规则）
+- 不接任何支付：下掉微信赞赏码和赞助按钮
+- 233 的说法换成 TapTap（「233乐园搜…」→「TapTap 搜…」）
+- 检查：根目录有 index.html，整包不超过 60MB
+用法：python3 mktap.py <game> <B站包.zip> <版本号>"""
+import sys,os,re,zipfile,shutil
+G,SRC,VER=sys.argv[1],sys.argv[2],sys.argv[3];HERE=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(HERE,"tap",G)
+shutil.rmtree(OUT,ignore_errors=True);os.makedirs(OUT)
+with zipfile.ZipFile(SRC) as z:
+    for n in z.namelist():
+        if n.endswith("/"):continue
+        p=os.path.join(OUT,n);os.makedirs(os.path.dirname(p),exist_ok=True);open(p,"wb").write(z.read(n))
+idx=os.path.join(OUT,"index.html");h=open(idx,encoding="utf8").read()
+h=re.sub(r'<script src="(https?:)?//s1\.hdslb\.com/bfs/seed/toy/app/sdk/toy-sdk\.js"></script>\n?',"",h)
+h=re.sub(r'<script src="(follow|bili)\.js[^"]*"></script>\n?',"",h)
+h=h.replace('t.src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"','t.src=""')
+for f in ("follow.js","bili.js"):
+    if os.path.exists(os.path.join(OUT,f)):os.remove(os.path.join(OUT,f))
+open(idx,"w",encoding="utf8").write(h)
+rd=lambda f:open(os.path.join(OUT,f),encoding="utf8").read()
+wr=lambda f,s:open(os.path.join(OUT,f),"w",encoding="utf8").write(s)
+def sub1(s,a,b,what):
+    assert s.count(a)==1,("tap",what,s.count(a));return s.replace(a,b)
+def rsub1(s,pat,b,what):
+    assert len(re.findall(pat,s,flags=re.S))==1,("tap",what);return re.sub(pat,lambda _:b,s,flags=re.S)
+# ---------- 下掉赞赏码 / 赞助入口（TapTap 版不收钱） ----------
+if G=="tower":
+    s=rd("game.js")
+    s=sub1(s,'<button class="zsBtn" id="zsBtn"><img src="zanshang.jpg" alt=""><span>赞赏作者</span></button>','',"tower btn")
+    s=rsub1(s,r'\{const z=\$\("#zsBtn"\);if\(z\)z\.onclick=\(\)=>\{sfx\("click"\);ach\("thanks"\);ov\(`<div class="zsBox">.*?\$\("#zsX"\)\.onclick=closeOv\}\}','',"tower pop")
+    wr("game.js",s);rm=["zanshang.jpg"]
+elif G=="pai":
+    s=rd("game.js")
+    s=sub1(s,'<button class="tZs" id="tZs"><img src="img/zanshang.jpg"><span>赞赏作者</span></button>','<button class="tZs" id="tZs" style="display:none"></button>',"pai btn")
+    s=rsub1(s,r'function sponsor\(\)\{SFX\.click\(\);ov\(`<div class="box"><div class="zsBox">.*?</div></div></div>`\)\}','function sponsor(){}',"pai pop")
+    wr("game.js",s);rm=["img/zanshang.jpg"]
+elif G=="zhua":
+    gj=[f for f in os.listdir(OUT) if re.match(r"game\.[0-9a-f]+\.js$",f)][0];s=rd(gj)
+    s=sub1(s,'const ZAN="zanshang.jpg";','const ZAN="";',"zhua ZAN")
+    s=sub1(s,'function openTip(){SFX.click();$("zanImg").src=ZAN;$("tipModal").hidden=false;setTimeout(()=>$("tipClose").focus(),50)}','function openTip(){}',"zhua open")
+    s=rsub1(s,r'<p[^<>]*>作者大大做游戏不易，觉得好玩可以请他喝杯奶茶</p><button class="btn pink" type="button" id="mTip">赞赏作者</button>','',"zhua mTip")
+    s=s.replace('$("mTip").onclick=openTip;','')
+    wr(gj,s);h=rd("index.html")
+    h=sub1(h,'<div class="qr"><img id="zanImg" alt="Kyle 的微信赞赏码"></div>','',"zhua qr")
+    h=sub1(h,'<p style="font-size:13px">在微信里打开：长按二维码识别<br>在其他浏览器：截图后用微信「扫一扫」从相册选图</p>','',"zhua qrtip")
+    h=h.replace("</head>","<style>#supportBtn,#teaBtn,#tipModal{display:none!important}</style>\n</head>",1)
+    wr("index.html",h);rm=["zanshang.jpg"]
+else:rm=[]
+for f in rm:
+    p=os.path.join(OUT,f)
+    if os.path.exists(p):os.remove(p)
+sys.path.insert(0,HERE);import debili
+debili.run(G,OUT)
+# ---------- 233 的说法换成 TapTap ----------
+for root,_,fs in os.walk(OUT):
+    for f in fs:
+        if not f.endswith((".js",".html",".css")):continue
+        p=os.path.join(root,f);s=open(p,encoding="utf8",errors="ignore").read()
+        t=s.replace("233乐园 App","TapTap").replace("233乐园","TapTap ").replace("TapTap  ","TapTap ")
+        if t!=s:open(p,"w",encoding="utf8").write(t)
+# ---------- 检查 ----------
+for root,_,fs in os.walk(OUT):
+    for f in fs:
+        if not f.endswith((".js",".html",".css")) or re.match(r"(img\d|imgs|sf\d)",f):continue
+        t=open(os.path.join(root,f),encoding="utf8",errors="ignore").read()
+        for bad in ("zanshang","赞赏码","微信扫一扫","赞赏作者","B站","233乐园","hdslb","H5MetaApi"):
+            assert bad not in t,("TapTap 包残留",f,bad)
+zp=os.path.join(HERE,"tap",f"{G}-taptap-v{VER}.zip")
+if os.path.exists(zp):os.remove(zp)
+with zipfile.ZipFile(zp,"w",zipfile.ZIP_DEFLATED) as z:
+    for root,_,fs in os.walk(OUT):
+        for f in sorted(fs):p=os.path.join(root,f);z.write(p,os.path.relpath(p,OUT))
+assert "index.html" in zipfile.ZipFile(zp).namelist()
+mb=os.path.getsize(zp)/1e6;assert mb<60,("超过 60MB",mb)
+print(G,"TapTap",VER,"->",zp,round(mb,1),"MB")
