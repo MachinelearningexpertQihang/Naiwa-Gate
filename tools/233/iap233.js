@@ -34,6 +34,8 @@ const css=`.i233{position:${C.root?"absolute":"fixed"};inset:0;top:0;left:0;righ
 .i233 .ig{min-height:48px;font-size:18px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ffb54d,#ff7a59);box-shadow:0 4px 0 #d9573c}.i233.st .ig{min-height:60px;font-size:22px}
 .i233 .ig:active{transform:translateY(2px);box-shadow:0 2px 0 #d9573c}.i233 .ig[disabled]{opacity:.6;cursor:default}
 .i233 .in{margin-top:8px;min-height:40px;background:none;color:#9a7a60;font-size:15px}.i233.st .in{font-size:18px}
+.i233 .id,.i233 h3,.i233 .iq{white-space:normal!important;word-break:break-word;overflow-wrap:anywhere;max-width:100%}
+.i233 .tiers{display:grid;gap:8px;margin-bottom:4px}.i233 .tr{min-height:50px;display:flex;align-items:center;justify-content:center;gap:6px}.i233 .tr b{font-size:22px}.i233 .tr small{font-size:13px;font-weight:600;opacity:.9;margin-left:6px}.i233.st .tr{min-height:58px}.i233.st .tr b{font-size:28px}.i233.st .tr small{font-size:16px}
 .i233 .is{min-height:20px;margin:10px 0 0;font-size:13px;color:#c0392b}.i233 .is.ok{color:#2e8b57}.i233.st .is{font-size:16px}`;
 function addCss(){if(document.getElementById("i233css"))return;const s=document.createElement("style");s.id="i233css";s.textContent=css;document.head.appendChild(s)}
 function toast(t){try{const host=C.root&&document.querySelector(C.root)||document.body;const d=document.createElement("div");d.className="i233";d.style.background="transparent";d.style.pointerEvents="none";d.style.backdropFilter="none";
@@ -64,6 +66,29 @@ function wall(kind,ok,cancel){if(document.querySelector(".i233.w"))return;addCss
    case 10:say("已取消支付");break;
    default:say("没有收到支付结果，请稍后再试");}};
 }
+/* ---------- 赞助支持（替代原来的扫码支持）：选一档派对币，走同一套 233 支付；纯赞助，不解锁东西 ---------- */
+const TIERS=C.sponsor||[[100,"一点心意"],[600,"请喝奶茶"],[1800,"超级支持"]];
+function sponsor(){if(document.querySelector(".i233.sp"))return;addCss();
+ const host=C.root&&document.querySelector(C.root)||document.body;const d=document.createElement("div");d.className="i233 sp"+(C.root?" st":"");
+ d.innerHTML=`<div class="ib" role="dialog" aria-modal="true"><div class="iq">奶蛙工作室 · 作者的话</div><h3>赞助支持我们</h3>
+  <p class="id">${C.sponsorTxt||`如果你喜欢《${C.game}》，可以用派对币赞助支持我们，你的喜欢是我们更新的动力。`}</p>
+  <div class="tiers">${TIERS.map(([n,t],i)=>`<button class="ig tr" type="button" data-i="${i}"><b>${n}</b> 派对币<small>${t}</small></button>`).join("")}</div>
+  <button class="in" type="button">下次一定</button><p class="is" aria-live="polite"></p></div>`;
+ host.appendChild(d);const st=d.querySelector(".is"),no=d.querySelector(".in"),bs=[...d.querySelectorAll(".tr")];
+ const say=(t,okc)=>{st.textContent=t;st.classList.toggle("ok",!!okc)};const lock=v=>{bs.forEach(b=>b.disabled=v);no.disabled=v};
+ no.onclick=()=>{if(busy)return;d.remove()};
+ bs.forEach(b=>b.onclick=async()=>{if(busy)return;const[n,t]=TIERS[+b.dataset.i];busy=true;lock(true);say("正在连接 233…");
+  try{await ready()}catch(e){busy=false;lock(false);say("当前环境暂不支持，请在 233乐园 App 里打开游戏");return}
+  say("支付中…");const pc=C.code.replace(/_full$/,"")+"_sponsor";
+  const payInfo={cpOrderId:`${pc}_${user.uid}_${Date.now()}_${Math.random().toString(36).slice(2,8)}`.slice(0,64),productCode:pc,productName:`${C.game} · 赞助支持（${t}）`,price:n,cpExtra:pc+"_"+n};
+  let code;try{const r=await window.H5MetaApi.pay(payInfo);code=typeof r==="number"?r:(r&&typeof r==="object"?r.code:undefined)}
+  catch(e){busy=false;lock(false);say("支付没有拉起来，请稍后再试");return}
+  busy=false;lock(false);
+  switch(code){
+   case 0:ls.set(K+"_sp",String(+(ls.get(K+"_sp")||0)+n));d.remove();toast("收到你的赞助，谢谢支持！奶蛙会继续努力的");try{C.onSponsor&&C.onSponsor(n)}catch(e){}break;
+   case 8:say("支付失败，可以再试一次");break;
+   case 10:say("已取消支付");break;
+   default:say("没有收到支付结果，请稍后再试");}})}
 function pass(ok,cancel){if(owned())return true;const n=plays();if(n<C.free){ls.set(KP,String(n+1));return true}wall("start",ok,cancel);return false}
-window.IAP233={_css:addCss,_toast:toast,pass,wall,owned,plays:()=>plays(),left:()=>Math.max(0,C.free-plays())};
+window.IAP233={_css:addCss,_toast:toast,pass,wall,owned,sponsor,plays:()=>plays(),left:()=>Math.max(0,C.free-plays())};
 })();

@@ -36,6 +36,8 @@ if os.path.exists(os.path.join(IAP,G+".js")):
             assert g.count(a)==1,("zhua patch",a);g=g.replace(a,b)
         open(gp,"w",encoding="utf8").write(g)
     print(G,"IAP on")
+import sponsor233
+sponsor233.run(G,OUT)
 import debili
 _left=debili.run(G,OUT)
 print(G,"debili: generic scrub in",_left)
