@@ -1,2 +1,2 @@
-/* 推币机 233：只接激励视频（看广告补奶蛙币），不卖完整版 */
-window.IAP_CFG={code:"pusher_full",name:"奶蛙推币机",price:0,free:1e9,game:"奶蛙推币机",accent:"#ffb84d"};
+/* 推币机 233：看激励视频补奶蛙币 + 「赞助支持我们」（派对币，纯赞助）；不卖完整版 */
+window.IAP_CFG={appKey:"10000080225",cpId:"112090998",code:"pusher_full",name:"奶蛙推币机",price:0,free:1e9,game:"奶蛙推币机",accent:"#ffb84d",sponsorTxt:"这台推币机里的每一枚币、每一声叮当、每一次大奖，都是我们下班后一点点调出来的。<br>如果你喜欢《奶蛙推币机》，可以用派对币<b>赞助支持</b>我们，你的喜欢是我们更新的动力。"};
