@@ -30,6 +30,8 @@ def run(G,OUT):
         h=sub1(h,'<div class="qr"><img id="zanImg" alt="Kyle 的微信赞赏码"></div>','',"zhua qr")
         h=sub1(h,'<p style="font-size:13px">在微信里打开：长按二维码识别<br>在其他浏览器：截图后用微信「扫一扫」从相册选图</p>','',"zhua qrtip")
         wr("index.html",h);rm=["zanshang.jpg"]
+    elif G=="gates":
+        h=rd("index.html");h=re.sub(r'<script src="zan\.js[^"]*"></script>\n?','',h);assert "zan.js" not in h,("sponsor","gates zan");wr("index.html",h);rm=["zan.js","zanshang.jpg"]
     else:rm=[]
     for f in rm:
         p=os.path.join(OUT,f)

@@ -11,6 +11,13 @@ const MAILS=[
   "我们只有两个人，肯定还有做得不够好的地方。卡关了、遇到 bug、或者想到了什么好玩的点子，都欢迎在 B站 给我们留言，<b>每一条我们都会看</b>。",
   "如果你喜欢这支奶蛙军团，点个关注、分享给朋友，就是对我们最大的支持。",
   "祝你一路好门，奶蛙越带越多！"]},
+ {id:"v15",t:"1.5：三个新世界，打开就能玩",from:"奶蛙工作室",date:"1.5 版",body:[
+  "这次更新是大家一条一条留言催出来的，谢谢你们！",
+  "<b>新内容</b>：新开了三个世界——<b>熔岩裂谷、镜之迷宫、奶蛙王座</b>，一共多了 12 关，从第 29 关开始难度明显往上走，无尽模式也更难了。",
+  "<b>新的门</b>：带刺门（翻倍但要扣人）、存钱罐门（过关分加成）、镜子门（翻倍但左右会反过来）。<b>新的事件</b>：金奶蛙商人、宝箱怪、双倍时间。<b>新的伙伴</b>：9 张，金蛙保镖、深渊龙骑……",
+  "<b>修好了</b>：伙伴全部抓满以后卡住（无尽 45 关左右）、第一次复活后无敌还带着敌人走、闪电一直劈、×4 进去看着没有 ×4、金奶蛙一碰就丢（现在能扛 2 下）、排行榜卡在 77.88 亿。",
+  "<b>不用关注也能玩了</b>：打开就能玩。每局第一次全军覆没时，关注 UP 主可以免费复活一次，已经关注的直接送。",
+  "还有哪里不好玩、哪里卡，继续在 B站 留言告诉我们，我们都会看。"]},
  {id:"v13",t:"1.3：无尽模式随时可以退出",from:"奶蛙工作室",date:"1.3 版",body:[
   "有玩家告诉我们：无尽打到一半有事，暂停回了主页，再进来要从第一关重新打，<b>分数也没了</b>。这是我们没做好，对不起！",
   "现在无尽模式<b>每一关开头都会自动存档</b>：回主页、切到后台、直接关掉游戏都没关系，下次点「无尽模式」可以选<b>继续</b>或者<b>重新开始</b>。",
@@ -42,4 +49,5 @@ function mailBox(){ov(`<div class="box mailBox"><h2>信箱</h2>${MAILS.map(m=>`<
  $$(".mlRow").forEach(b=>b.onclick=()=>{SFX.click();mailOpen(b.dataset.id,"list")});$("#mbBack").onclick=()=>{SFX.click();titleScreen()}}
 /* 主页加「信箱」按钮；第一次打开自动读信 */
 {const _t=titleScreen;titleScreen=function(){_t();const row=$$(".tRow");const r=row[row.length-1];if(r){const b=document.createElement("button");b.className="btn dark sm tMail";b.id="tMail";b.innerHTML=`信箱${mailUnread()?`<i>${mailUnread()}</i>`:""}`;r.insertBefore(b,r.firstChild);b.onclick=()=>{au();SFX.click();mailBox()}}
- if(!MT.mail.hello&&!window.__noMail){setTimeout(()=>{if($("#tMail"))mailOpen("hello")},900)}}}
+ if(!MT.mail.hello&&!window.__noMail){setTimeout(()=>{if($("#tMail"))mailOpen("hello")},900)}
+ else if(!MT.mail.v15&&!window.__noMail){setTimeout(()=>{if($("#tMail"))mailOpen("v15")},900)}}}   /* 老玩家：自动读到这次的更新信 */
