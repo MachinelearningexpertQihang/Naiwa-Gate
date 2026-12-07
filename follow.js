@@ -30,7 +30,7 @@
  function paint(){if(!box)return;var av=avatar?String(avatar).replace(/^\/\//,"https://"):"";var who=nick?esc(nick):"UP 主",what=esc(cb&&cb.what||"复活");
   var head='<div class="frB"><div class="frAv">'+(av?'<img referrerpolicy="no-referrer" src="'+esc(av)+'">':'蛙')+'</div>';
   if(state==="yes")box.innerHTML=head+'<h3>感谢关注 '+who+'！</h3><p>老粉福利：送你一次免费'+what+'。</p><button class="frOk">'+what+'！</button><button class="frNo">不用了</button><div class="frMsg"></div></div>';
-  else box.innerHTML=head+'<h3>关注 '+who+'，免费'+what+'一次</h3><p>点个关注，马上'+what+'接着玩。<br>关注完回到这里，点「我关注好了」。</p><button class="frGo">去关注</button><button class="frOk">我关注好了</button><button class="frNo">不用了，直接结算</button><div class="frMsg"></div></div>';
+  else box.innerHTML=head+'<h3>关注 '+who+'，免费'+what+'一次</h3><p>点个关注，马上'+what+'接着玩。<br>关注完回到这里，点「我关注好了」。</p><button class="frGo">去关注</button><button class="frOk">我关注好了</button><button class="frNo">'+esc(cb&&cb.noTxt||"不用了，直接结算")+'</button><div class="frMsg"></div></div>';
   var g=box.querySelector(".frGo");if(g)g.onclick=go;
   box.querySelector(".frOk").onclick=function(){if(state==="yes")return done(true);recheck()};
   box.querySelector(".frNo").onclick=function(){done(false)}}
