@@ -27,13 +27,14 @@ const PAL={};
 function hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h*360,s*100,l*100]}
 const col=(h,s,l)=>`hsl(${Math.round(h)},${Math.round(Math.max(0,Math.min(100,s)))}%,${Math.round(Math.max(0,Math.min(100,l)))}%)`;
 /* 每张背景图下半部分的平均色（h,s,l），用 tools 里的脚本预先算好，免得运行时读像素 */
-const BG_HSL={"gears": [27, 57, 27], "ice": [210, 31, 49], "low2": [205, 28, 40], "sea": [203, 51, 33], "sky": [221, 22, 47], "swamp": [157, 7, 20], "teaarena": [31, 31, 48]};
-function palOf(bg){if(PAL[bg])return PAL[bg];let [h,s,l]=BG_HSL[bg]||[30,30,40];
- s=Math.min(55,Math.max(22,s));
- return PAL[bg]={g1:col(h,s,Math.min(46,l*.9+6)),g2:col(h,s*1.1,Math.min(38,l*.75+2)),
-  road1:col(h,s*.35,84),road2:col(h,s*.4,77),seam:col(h,s*.5,58),
-  curb1:col(h,s*.9,22),curb2:col(h,s*.25,92),mid:col(h,s*.6,48),
-  hor:col(h,s*.6,Math.min(80,l+30))}}
+const BG_HSL={"sky":[221,40,46,"#4c618d"],"swamp":[154,18,19,"#161a1a"],"ice":[210,46,49,"#2d547e"],"teaarena":[31,62,47,"#674931"],"sea":[203,58,33,"#11273e"],"low2":[205,36,39,"#2f495e"],"gears":[26,65,26,"#2a1309"],"lava":[11,73,33,"#60160f"],"mirror":[244,34,46,"#3b3b65"],"throne":[28,29,37,"#5d5451"]};
+/* 1.5：路、地面、路沿、地平线雾都跟着背景图的色相走（以前路面几乎是白灰色，和背景对不上） */
+function palOf(bg){if(PAL[bg])return PAL[bg];let [h,s,l,bot]=BG_HSL[bg]||[30,30,40,"#3a3030"];
+ s=Math.min(60,Math.max(24,s));const dk=l<30;   // 暗背景：路也压暗一点，不然一条白路很跳
+ return PAL[bg]={g1:col(h,s*.9,Math.max(16,Math.min(38,l*.8))),g2:col(h,s,Math.max(11,Math.min(31,l*.62))),
+  road1:col(h,s*.55,dk?60:70),road2:col(h,s*.6,dk?53:63),seam:col(h,s*.7,dk?38:46),
+  curb1:col(h,s*.95,dk?20:26),curb2:col(h,s*.35,dk?78:86),mid:col(h,s*.6,48),
+  hor:bot}}
 
 function draw(){const C=CTX;if(!C)return;if(!L){C.fillStyle=INK;C.fillRect(0,0,W,H);return}
  const g=lowCanvas();g.setTransform(1/PX,0,0,1/PX,0,0);g.imageSmoothingEnabled=true;
@@ -65,7 +66,7 @@ const SKY={};
 function drawSky(g){const key=L.bg+"_"+H;let c=SKY[key];if(!c){c=document.createElement("canvas");c.width=W;c.height=HY+30;const x=c.getContext("2d");
   x.fillStyle=INK;x.fillRect(0,0,W,HY+30);const im=IMGS["bg_"+L.bg];
   if(im&&im.width){const s=Math.max(W/im.width,(HY+60)/im.height)*1.08;const iw=im.width*s,ih=im.height*s;x.drawImage(im,(W-iw)/2,HY+40-ih,iw,ih)}
-  const P=palOf(L.bg);const fg=x.createLinearGradient(0,HY-110,0,HY+30);fg.addColorStop(0,"rgba(255,255,255,0)");fg.addColorStop(1,P.hor);x.fillStyle=fg;x.fillRect(0,HY-110,W,140);
+  const P=palOf(L.bg);const fg=x.createLinearGradient(0,HY-90,0,HY+30);fg.addColorStop(0,P.hor+"00");fg.addColorStop(.75,P.hor+"cc");fg.addColorStop(1,P.g1);x.fillStyle=fg;x.fillRect(0,HY-110,W,140);
   SKY[key]=c}
  g.drawImage(c,0,0)}
 /* 地面：背景色系的两种深浅，一条条往镜头方向跑 */
