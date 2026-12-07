@@ -84,7 +84,7 @@ function drawRoad(g){const off=(L.camX||0),P=palOf(L.bg);
  for(const o of L.objs){if(o.type!=="pit")continue;const rz=o.z-L.d;if(rz+o.len<-3||rz>FAR)continue;const z0=Math.max(-2.5,rz),z1=rz+o.len;const y0=pY(z0),y1=pY(z1),s0=pS(z0),s1=pS(z1);const c0=W/2-off*RW*s0,c1=W/2-off*RW*s1;
   g.fillStyle=GOLD;quad(g,c1-RW*1.1*s1,c1+RW*1.1*s1,y1-6*s1,c0-RW*1.1*s0,c0+RW*1.1*s0,y0+6*s0);
   g.fillStyle=INK;quad(g,c1-RW*1.02*s1,c1+RW*1.02*s1,y1+4*s1,c0-RW*1.02*s0,c0+RW*1.02*s0,y0-2*s0);
-  if(rz>3)plate(g,"坑！奶鸡带大家飞",c1,y1-30*s1,Math.round(36*s1),INK,GOLD,"#fff")}
+  if(rz>3){const sf=pitSafe(o);plate(g,(o.lava?"熔岩坑！":"坑！")+(sf>0?`奶鸡能带 ${sf.toLocaleString()} 只飞过`:"没奶鸡，会掉一半"),c1,y1-30*s1,Math.round(34*s1),INK,o.lava?"#ff7a3d":GOLD,"#fff")}}
  for(const o of L.objs){if(o.type!=="mud"&&o.type!=="finish")continue;const rz=o.z-L.d;const len=o.type==="mud"?o.len:1.2;if(rz+len<-3||rz>FAR)continue;const z0=Math.max(-2.5,rz),z1=rz+len;const y0=pY(z0),y1=pY(z1),s0=pS(z0),s1=pS(z1);const c0=W/2-off*RW*s0,c1=W/2-off*RW*s1;
   if(o.type==="finish"){const n=8;for(let i=0;i<n;i++){const a=-1.04+i*2.08/n,b=a+2.08/n;g.fillStyle=i%2?INK:"#fff";quad(g,c1+RW*a*s1,c1+RW*b*s1,y1,c0+RW*a*s0,c0+RW*b*s0,(y0+y1)/2);g.fillStyle=i%2?"#fff":INK;quad(g,c1+RW*a*s1,c1+RW*b*s1,(y0+y1)/2,c0+RW*a*s0,c0+RW*b*s0,y0)}
    if(rz>2){const h=300*s1;g.fillStyle="#4a3424";g.fillRect(c1-RW*1.1*s1,y1-h,10*s1,h);g.fillRect(c1+RW*1.1*s1-10*s1,y1-h,10*s1,h);bevel(g,c1-RW*1.1*s1,y1-h,RW*2.2*s1,70*s1,GOLD,"#fff3a8","#c98a10",Math.max(3,6*s1));ptext(g,"终点 · 叠罗汉",c1,y1-h+50*s1,Math.round(40*s1),INK,"#fff3a8")}continue}
@@ -112,7 +112,7 @@ function drawGates(g,o,rz){if(rz<-2)return;const s=pS(rz),y=pY(rz),h=360*s,off=(
   g.globalAlpha=.25;g.fillStyle=C[0];g.fillRect(x0+12*s,y-h*.62,x1-x0-24*s,h*.62);g.globalAlpha=1;
   // 招牌
   const bh=h*.4,by=y-h*1.0;bevel(g,x0,by,x1-x0,bh,C[0],C[1],C[2],Math.max(3,8*s));
-  const tx=(x0+x1)/2,lab=hid?"?":gateLabel(gt),good=kind!=="bad";const fs=Math.round((lab.length>3?96:120)*s*(good?pulse:1));
+  const tx=(x0+x1)/2,lab=hid?"?":gateLabel(gt),good=kind!=="bad";const fs=Math.round((lab.length>5?70:lab.length>3?92:120)*s*(good?pulse:1));
   if(kind==="fam"){const sp=sprite(FAM[gt.fam].img);const sz=120*s;if(sp)g.drawImage(sp,x0+2*s,by-sz*.3,sz,sz);ptext(g,lab,tx+28*s,by+bh*.66,Math.round(fs*.8),"#fff",INK);ptext(g,FAM[gt.fam].n,tx+28*s,by+bh*.96,Math.round(28*s),"#fff",INK)}
   else ptext(g,lab,tx,by+bh*.7,fs,"#fff",INK);
   const gn=gateNow(gt);const tag=hid?"看不清":kind==="q"?"盲盒":gt.flip?"会变":kind==="good"?(gn.op==="x"?"翻倍":"加人"):(gn.op==="/"?"砍半":"减人");

@@ -105,7 +105,7 @@ function go(){MU.run=true;startLevel();SHOWN=null;closeOv();evBtns(false);$("#hu
  if(wd.mech&&["ice","wave","dark"].includes(wd.mech)){const l0=L;setTimeout(()=>{if(L===l0&&L.mode==="run")quipOnce(wd.mech)},2200)}
  if(L.wx){const l0=L;setTimeout(()=>{if(L===l0&&L.mode==="run")quipOnce("wx_"+L.wx)},3600)}
  if(!MT.hint){MT.hint=1;saveMeta();PAUSED=true;ov(`<div class="box hint"><h2>怎么玩</h2><p>手指在屏幕上<b>左右拖</b>，带着奶蛙穿过数字门。</p><p><span class="gd">蓝门</span>是好门（+、×），<span class="bd">粉门</span>是坏门（−、÷）。</p>
-  <p><b>奶猫</b>：过好门多拉几只　<b>奶鸡</b>：带大家飞过坑（1 只带 3 只）　<b>奶马</b>：打架一只顶两只</p><p>躲开刀片，打赢小队，跑到终点<b>叠罗汉</b>，叠得越高分越多。每个世界第 4 关打首领。</p><button class="btn gold" id="hOk">开跑</button></div>`);$("#hOk").onclick=()=>{closeOv();PAUSED=false}}}
+  <p><b>奶猫</b>：过好门多拉几只　<b>奶鸡</b>：带大家飞过坑（1 只带 4 只）　<b>奶马</b>：打架一只顶两只</p><p>躲开刀片，打赢小队，跑到终点<b>叠罗汉</b>，叠得越高分越多。每个世界第 4 关打首领。</p><button class="btn gold" id="hOk">开跑</button></div>`);$("#hOk").onclick=()=>{closeOv();PAUSED=false}}}
 /* 每个世界自己的曲子（1.1：整体提速 + 跑酷时多一层鼓和琶音） */
 const WORLD_BGM=["sky","forest","ice","castle","sea","void","desert"];
 try{const BPM={sky:128,forest:124,ice:116,castle:150,sea:112,void:116,desert:138,endless:146,play:128,boss:150,final:160,title:96,shop:108};for(const k in BPM)if(TRK[k])TRK[k].bpm=BPM[k]}catch(e){}
@@ -139,7 +139,8 @@ let QT=0;function quip(t,img){const q=$("#quip");q.innerHTML=`<img src="img/${im
 function evBtns(on){const e=$("#evBtns");if(!e)return;e.className=on?"on":"";if(!on)return;e.innerHTML=`<button class="btn gold" id="eSp">冲刺！<small>累倒 10%，冲过下一道门就甩掉</small></button><button class="btn" id="eFi">回头打！<small>趁它没站稳，只有六成战力</small></button>`;
  $("#eSp").onpointerdown=e=>{e.stopPropagation();chaseSprint();SFX.click();evBtns(false)};$("#eFi").onpointerdown=e=>{e.stopPropagation();chaseFight();evBtns(false)}}
 function chestReward(o){const r=Math.random();
- if(r<.45){const cnt={};for(const x of R.ups)cnt[x]=(cnt[x]||0)+1;const pool=UPS.filter(u=>!u.max||(R.up[u.k]===undefined)||(cnt[u.k]||0)<u.max);const u=pool[Math.floor(Math.random()*pool.length)];
+ let pool0=null;if(r<.45){const cnt={};for(const x of R.ups)cnt[x]=(cnt[x]||0)+1;pool0=UPS.filter(u=>!u.max||(R.up[u.k]===undefined)||(cnt[u.k]||0)<u.max)}
+ if(r<.45&&pool0.length){const pool=pool0;const u=pool[Math.floor(Math.random()*pool.length)];
   u.f(R.up);R.ups.push(u.k);const now={start:["frog",5],horse:["horse",3],chick:["chick",3],cat:["cat",5]}[u.k];if(now){L.c[now[0]]+=now[1]}if(u.k==="shield")L.shield++;if(u.k==="twin")for(const k of FAM_K)L.c[k]=Math.round(L.c[k]*1.5);
   popW(`${u.n} 加入！`,"good");quip(`宝箱里是「${u.n}」！${R.mode==="camp"?"这一关帮你":"这一局都帮你"}：${u.d}`,u.img);SFX.gold();return}
  if(r<.8){const fam=["cat","chick","horse"][Math.floor(Math.random()*3)];const n=Math.max(5,Math.round(total(L.c)*.25));L.c[fam]+=n;popW(`+${n} ${FAM[fam].n}`,"good");SFX.coinWin();return}
@@ -152,6 +153,7 @@ function evHook(k,a,b){if(!L||L.demo)return;
  else if(k==="chase"){evBtns(true);setTimeout(()=>{if(!L||!L.chase)evBtns(false)},2600)}
  else if(k==="chaseCaught"||k==="escaped")evBtns(false);
  else if(k==="gold")banner("黄金时间！","5 秒全是好门");
+ else if(k==="dbl")banner("双倍时间！",`${R.up.dblX?10:6} 秒内好门效果翻倍`);
  else if(k==="skillWarn"){quipOnce("skill")}
  else if(k==="combo"){quipOnce("combo");if(a%5===0)tone(784+a*20,.12,"triangle",.07)}
  else if(k==="comboBreak"){popW(`连对断了（${a}）`,"bad");tone(400,.25,"sawtooth",.05,180)}
@@ -168,7 +170,7 @@ function starsHtml(n,anim){return `<div class="stars">${[0,1,2].map(i=>`<i class
 function campClear(lv,S,first,unlockEnd){const last=lv>=CAMP_N-1;
  const head=`<div class="upHead"><small>${WORLDS[worldOf(lv)].n}</small><h2>${lvName(lv)} 过关！</h2>${starsHtml(S.stars,1)}<div class="upStat"><span>叠了<b>${S.n.toLocaleString()}</b>只</span><span>倍数<b>×${+S.mult.toFixed(2)}</b></span><span>得分<b class="cu" data-v="${S.gain}">0</b></span></div>${bonusHtml(S)}
   ${S.stars<3?`<p class="stTip">剩下的奶蛙越多星越多，回来重打能补星</p>`:""}${unlockEnd?`<p class="unl">无尽模式解锁了！可以冲排行榜了</p>`:""}${last?`<p class="unl">全部通关！你是奶蛙军团总司令</p>`:""}</div>`;
- if(first&&!last){const cnt={};for(const x of MT.cups)cnt[x]=(cnt[x]||0)+1;const ch=drawOffer(cnt,Math.random,MT.lastOffer);MT.lastOffer=ch.map(u=>u.k);
+ if(first&&!last){const cnt={};for(const x of MT.cups)cnt[x]=(cnt[x]||0)+1;const ch=drawOffer(cnt,Math.random,MT.lastOffer);MT.lastOffer=ch.map(u=>u.k);if(!ch.length)return fullParty(head,()=>playCamp(lv+1));
   ov(`<div class="upBox">${head}<p class="upTip">挑一个伙伴，永久加入你的队伍</p>${cardRow(ch,cnt)}</div>`,"up");countUp($(".upStat .cu"));
   $$(".upC").forEach(b=>b.onclick=()=>{const u=ch[+b.dataset.i];b.classList.add("pick");u.f(MT.cup=Object.assign(UP0(),MT.cup));MT.cups.push(u.k);saveMeta();SFX.win2();setTimeout(()=>playCamp(lv+1),320)});window.__UPS=ch;return}
  ov(`<div class="upBox">${head}<div class="upBtns">${last?"":`<button class="btn gold big" id="cNext">下一关</button>`}<button class="btn" id="cAgain">再打一次</button><button class="btn dark" id="cMap">地图</button><button class="btn dark" id="cShare">晒战绩</button></div></div>`,"up");$("#cShare").onclick=()=>{SFX.click();sharePoster("camp",mapScreen)};countUp($(".upStat .cu"));
@@ -177,7 +179,7 @@ function cardRow(ch,cnt){return `<div class="upRow">${ch.map((u,i)=>`<button cla
 const UPS=[
  {k:"start",n:"招兵奶蛙",img:"n2",r:"C",d:"每关开局多 5 只奶蛙",f:u=>u.start+=5},
  {k:"horse",n:"奶马队长",img:"hr",r:"C",d:"开局带 3 只奶马，打架一只顶两只",f:u=>u.horse+=3},
- {k:"chick",n:"奶鸡飞行队",img:"ck",r:"C",d:"开局带 3 只奶鸡，1 只能带 3 只飞过坑",f:u=>u.chick+=3},
+ {k:"chick",n:"奶鸡飞行队",img:"ck",r:"C",d:"开局带 3 只奶鸡，1 只能带 4 只飞过坑",f:u=>u.chick+=3},
  {k:"cat",n:"奶猫拉拉队",img:"ct",r:"C",d:"开局带 5 只奶猫，每过一道好门多来几只",f:u=>u.cat+=5},
  {k:"pb",n:"卖糖小奶鼠",img:"msj",r:"C",d:"+ 门多一半：+10 变成 +15",f:u=>u.pb+=1,max:3},
  {k:"stack",n:"叠罗汉大师",img:"i5",r:"C",d:"叠罗汉的倍数 ×1.2",f:u=>u.stack=+(u.stack*1.2).toFixed(3)},
@@ -201,7 +203,17 @@ UPS.push(
  {k:"mirror",n:"恶魔契约",img:"dm",r:"R",d:"每道坏门有 25% 几率不算数",f:u=>u.mirror=1,max:1},
  {k:"vamp",n:"吸血奶蛙",img:"bx",r:"R",d:"撞飞一队敌人，抓回其中 20% 变成自己人",f:u=>u.vamp=1,max:1},
  {k:"rage",n:"怒笑奶蛙",img:"n3",r:"C",d:"每次掉人后，下一道好门效果 +50%",f:u=>u.rage=1,max:1},
- {k:"rain",n:"雨神奶马",img:"hra",r:"C",d:"每关一定会下一场奶蛙雨",f:u=>u.rain=1,max:1});
+ {k:"rain",n:"雨神奶马",img:"hra",r:"C",d:"每关一定会下一场奶蛙雨",f:u=>u.rain=1,max:1},
+ /* 1.5 新伙伴：和新门、新事件配套 */
+ {k:"gguard",n:"金蛙保镖",img:"nw",r:"C",d:"金奶蛙多扛 2 下才会丢",f:u=>u.gguard=1,max:1},
+ {k:"piggy",n:"招财奶糖",img:"pp",r:"C",d:"存钱罐门的加成翻倍",f:u=>u.piggy=1,max:1},
+ {k:"mirX",n:"不晕奶马",img:"hrd",r:"C",d:"镜子门不会再让左右反过来",f:u=>u.mirX=1,max:1},
+ {k:"thornX",n:"岩甲护卫",img:"v_brock",r:"R",d:"带刺门、金奶蛙商人只扣一半",f:u=>u.thornX=1,max:1},
+ {k:"mimX",n:"宝箱驯兽师",img:"e_bx",r:"R",d:"宝箱怪再也不咬人，全是宝贝",f:u=>u.mimX=1,max:1},
+ {k:"dblX",n:"双倍大肚钟",img:"xg",r:"R",d:"双倍时间多 4 秒",f:u=>u.dblX=1,max:1},
+ {k:"lavaX",n:"熔岩奶龙",img:"v_lava",r:"C",d:"每只奶鸡多带 2 只飞过坑",f:u=>u.lavaX+=1,max:2},
+ {k:"grip",n:"雪球大王",img:"v_snowk2",r:"R",d:"冰面、雪地、雨天都不打滑",f:u=>u.grip=1,max:1},
+ {k:"dragon",n:"深渊龙骑",img:"v_bdragon",r:"E",d:"每打倒一个首领，全队 ×1.3",f:u=>u.dragon=1,max:1});
 for(const u of UPS)if(["start","horse","chick","cat","stack","boss"].includes(u.k)&&!u.max)u.max=4;
 const RAR={C:"普通",R:"稀有",E:"史诗"};
 /* 抽三张：按稀有度加权；已经有的、上次刚出现过的都很难再抽到 */
@@ -210,10 +222,13 @@ function drawOffer(cnt,rr,last){rr=rr||Math.random;last=last||[];const pool=UPS.
  while(ch.length<3&&pool.length){const tot=pool.reduce((a,u)=>a+w(u),0);let x=rr()*tot,i=0;for(;i<pool.length-1;i++){x-=w(pool[i]);if(x<=0)break}ch.push(pool.splice(i,1)[0])}
  return ch}
 function upgradePick(){const S=L.stack;const cnt={};for(const x of R.ups)cnt[x]=(cnt[x]||0)+1;const ch=drawOffer(cnt,R.mode==="daily"?rnd:Math.random,R.lastOffer);R.lastOffer=ch.map(u=>u.k);
+ if(!ch.length){const bonus=Math.round(3000+R.lv*800);R.score+=bonus;return fullParty(`<div class="upHead"><small>${R.mode==="daily"?"每日":"无尽"} 第 ${R.lv} 关</small><h2>过关！</h2><div class="upStat"><span>叠了<b>${S.n.toLocaleString()}</b>只</span><span>得分<b>${S.gain.toLocaleString()}</b></span><span>满员奖励<b>+${bonus.toLocaleString()}</b></span></div></div>`,go)}
  ov(`<div class="upBox"><div class="upHead"><small>${R.mode==="daily"?"每日":"无尽"} 第 ${R.lv} 关</small><h2>过关！</h2><div class="upStat"><span>叠了<b>${S.n.toLocaleString()}</b>只</span><span>倍数<b>×${+S.mult.toFixed(2)}</b></span><span>得分<b class="cu" data-v="${S.gain}">0</b></span></div>${bonusHtml(S)}</div>
  <p class="upTip">挑一个伙伴，这一局一直帮你</p>${cardRow(ch,cnt)}</div>`,"up");
  countUp($(".upStat .cu"));
  $$(".upC").forEach(b=>b.onclick=()=>{const u=ch[+b.dataset.i];b.classList.add("pick");u.f(R.up);R.ups.push(u.k);SFX.win2();setTimeout(go,320)});window.__UPS=ch}
+/* 1.5 修：伙伴全部抓满以后，以前三张卡一张都抽不出来，界面上没有按钮，卡死在这里（无尽打到 45 关左右就会遇到） */
+function fullParty(head,next){ov(`<div class="upBox">${head}<p class="upTip">伙伴全部到齐了！这一关给你满员奖励</p><div class="upBtns"><button class="btn gold big" id="fpGo">下一关</button></div></div>`,"up");$("#fpGo").onclick=()=>{SFX.win2();next()}}
 function countUp(el,ms=700){if(!el)return;const v=+el.dataset.v,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms);el.textContent=Math.round(v*(1-Math.pow(1-k,3))).toLocaleString();if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function gameOver(){if(!L||L.mode!=="dead")return;$("#hud").classList.remove("on");evBtns(false);
  if(R.mode==="camp"){const lv=R.lv;ov(`<div class="overBox"><img class="ovPic" src="img/${pick(FOE_IMG)}.webp"><h2>${lvName(lv)} 没过去</h2><p class="ovTip">${["选门前多看一眼：÷ 门比 − 门狠多了","打不过首领？回前面的关多拿点伙伴","奶鸡能带大家飞过坑，奶马打架一只顶两","背后偷袭的时候，人少就冲刺，人多就回头打"][Math.floor(Math.random()*4)]}</p>
@@ -236,9 +251,9 @@ try{if(JSON.parse(localStorage.getItem("ng-fx")||"true")===false)AU.on=false}cat
 let DRAG=null;
 function bindInput(){const cv=$("#cv");const xOf=e=>{const s=$("#stage")._s||1;return e.clientX/s};
  cv.addEventListener("pointerdown",e=>{au();DRAG={x:xOf(e),tx:L?L.tx:0};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
- cv.addEventListener("pointermove",e=>{if(!DRAG||!L)return;L.tx=clamp(DRAG.tx+(xOf(e)-DRAG.x)/260,-.9,.9)});
+ cv.addEventListener("pointermove",e=>{if(!DRAG||!L)return;L.tx=clamp(DRAG.tx+(xOf(e)-DRAG.x)/260*(L.mirT>0?-1:1),-.9,.9)});   /* 镜子门：左右反过来 */
  const up=()=>{DRAG=null};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
- addEventListener("keydown",e=>{if(!L)return;if(e.key==="ArrowLeft")L.tx=clamp(L.tx-.5,-.9,.9);if(e.key==="ArrowRight")L.tx=clamp(L.tx+.5,-.9,.9)})}
+ addEventListener("keydown",e=>{if(!L)return;const m=L.mirT>0?-1:1;if(e.key==="ArrowLeft")L.tx=clamp(L.tx-.5*m,-.9,.9);if(e.key==="ArrowRight")L.tx=clamp(L.tx+.5*m,-.9,.9)})}
 
 /* ---------- 测试用的自动驾驶：看前面最近的门，选结果更多的那边；躲刀片 ---------- */
 function botStep(){if(L&&L.mode==="boss"&&L.bossFx&&L.bossFx.tele){L.tx=clamp(-L.bossFx.tele.side*.5-L.push,-.9,.9);return}if(!L||L.mode!=="run")return;const near=L.objs.filter(o=>!o.done&&o.z-L.d>-0.5&&o.z-L.d<40).sort((a,b)=>a.z-b.z);let tx=L.tx+L.push;

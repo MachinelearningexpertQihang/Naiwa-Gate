@@ -48,3 +48,10 @@ function endAsk(){const sc=Math.floor(R.score||0),n=R.lv+1;
  $("#eNew").onclick=()=>{SFX.click();const keep=R;R=s.r;runRecord(sc);R=keep;ENDV.drop();_s.apply(t,a)};
  $("#eX").onclick=()=>{SFX.click();closeOv()}}}
 function endToast(h){try{const d=document.createElement("div");d.innerHTML=h;d.style.cssText="position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:9999;background:#fff6dd;color:#3a2418;border:3px solid #e8b04a;border-radius:14px;padding:10px 16px;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:86vw;text-align:center;pointer-events:none";document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}catch(e){}}
+
+/* 1.5：不再强制关注才能玩。每局第一次全军覆没时，B站里弹「关注 UP 主，免费复活一次」（已关注的直接送） */
+{const _tr=tryRevive;tryRevive=function(){if(_tr.apply(this,arguments))return true;
+ try{if(window.FOLLOW_REV&&R&&!R.fRev&&L&&!L.demo&&!window.__BOT&&total(L.c)<=0){R.fRev=1;if(L.clash&&L.clash.o){L.clash.o.done=1;L.clash.o.gone=1}L.clash=null;L.fast=1;PAUSED=true;
+  const ok=FOLLOW_REV.offer({what:"复活",ok:()=>{L.c.frog=Math.max(8,Math.round((L.bestN||10)*.1));if(L.mode!=="boss")L.mode="run";L.pops.push({t:0,txt:"关注福利，复活！",cls:"good",x:L.x});try{SFX.gold()}catch(e){}L.flash={c:"#ffffff",t:0};LAST=0;PAUSED=false},
+   no:()=>{L.mode="dead";try{SFX.lose()}catch(e){}LAST=0;PAUSED=false}});
+  if(ok)return true;PAUSED=false}}catch(e){}return false}}

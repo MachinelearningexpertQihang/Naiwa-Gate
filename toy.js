@@ -1,13 +1,13 @@
 /* ===================== 数字门 · B站 Toy 排行榜 =====================
-   1 号榜：最高分。B站单个分数最多 16,777,215：1600 万以内照实记，超过的部分按「万」记（名次照样按大小排）。
+   1 号榜：最高分。B站单个分数最多 16,777,215：1600 万以内照实记，超过的按对数压缩（名次照样按大小排）。
    不在 B站 里打开时自动跳过。 */
 const TOY={timeout(p,ms){return Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error("timeout")),ms))])}};
-const LB={cache:{},T:16000000,
+const LB={cache:{},T:16000000,S:95370,   /* 1.5：超过 1600 万改成按比例记（最高能记到约 2000 万亿），以前按「万」记最多只到 77.88 亿 */
  ok(){return !!(window.toy&&toy.getRankList&&toy.submitScore)},
- enc(v){v=Math.max(0,Math.floor(+v||0));return v<=this.T?v:Math.min(16777215,this.T+Math.floor((v-this.T)/10000))},
- dec(e){e=+e||0;return e<=this.T?e:this.T+(e-this.T)*10000},
+ enc(v){v=Math.max(0,Math.floor(+v||0));if(v<=this.T)return v;return Math.min(16777214,this.T+Math.round(this.S*Math.log10(v/this.T)))},
+ dec(e){e=Math.floor(+e||0);if(e<=this.T)return e;if(e>=16777215)return 7788150000;return Math.round(this.T*Math.pow(10,(e-this.T)/this.S))},
  fmt(v){v=+v||0;return v>=1e8?(Math.floor(v/1e6)/100).toFixed(2)+" 亿":v.toLocaleString()},
- NOTE:"小字：B站排行榜单个分数最多只能记到 1677 万（平台上限）。超过 1600 万的部分按「万」记，所以榜上的大分精确到万位。",
+ NOTE:"小字：B站排行榜单个分数最多只能存到 1677 万（平台上限）。超过 1600 万的分数按比例压缩存，榜上显示的大分可能和实际差万分之一以内。1.5 以前的旧分数（最多 77.88 亿）会在你打出新纪录后自动更新。",
  submit(b,score){score=Math.floor(+score||0);if(score<=0||!this.ok())return;MT.lbPend=MT.lbPend||{};if(score>(MT.lbPend[b]||0))MT.lbPend[b]=score;saveMeta();
   TOY.timeout(toy.submitScore({board:b,score:this.enc(score)}),10000).then(()=>{if(MT.lbPend[b]<=score)delete MT.lbPend[b];saveMeta();this.cache={}}).catch(()=>{})},
  resend(){if(!this.ok())return;for(const b in (MT.lbPend||{}))this.submit(+b,MT.lbPend[b]);if(MT.best&&!MT.lbSync){MT.lbSync=1;this.submit(1,MT.best)}},
