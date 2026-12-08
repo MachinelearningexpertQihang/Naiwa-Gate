@@ -96,7 +96,9 @@ function playCamp(lv){newRunState("camp",MT.cup);R.lv=lv;MT.runs++;saveMeta();go
 function startEndless(){newRunState("endless");MT.runs++;saveMeta();go()}
 function startRun(){R&&R.mode==="camp"?playCamp(R.lv):startEndless()}
 let OVHTML=null;function gameOverShown(){if(OVHTML){const o=$("#ov");o.className="on over";o.innerHTML=OVHTML;$$(".ovBtns button").forEach(b=>{const id=b.id;b.onclick=()=>{SFX.click();if(id==="oAgain")R.mode==="daily"?startDaily():startEndless();else if(id==="oShare")sharePoster("run",gameOverShown);else titleScreen()}})}}
-function go(){MU.run=true;startLevel();SHOWN=null;closeOv();evBtns(false);$("#hud").classList.add("on");const boss=isBossLv(R.lv),wd=WORLDS[L.wd];
+/* 1.6：第 1 关（战役 1-1、无尽 / 每日的第 1 关）免费，之后要先关注 UP 主（只在 B站 里） */
+function go(){if(R&&R.lv>=1&&typeof window.FOLLOW_GATE==="function"){const r0=R,p0=PAUSED;PAUSED=true;window.FOLLOW_GATE({ok:()=>{PAUSED=p0;if(R===r0)go0()},no:()=>{PAUSED=p0;if(R!==r0)return;R.mode==="camp"?mapScreen():titleScreen()},noTxt:R.mode==="camp"?"返回地图":"返回主页"});return}go0()}
+function go0(){MU.run=true;startLevel();SHOWN=null;closeOv();evBtns(false);$("#hud").classList.add("on");const boss=isBossLv(R.lv),wd=WORLDS[L.wd];
  $("#hProg .flag").textContent=boss?"首领":"终点";
  const evs=[...new Set(L.objs.filter(o=>o.ev).map(o=>EV[o.ev].n))];
  const wxs=L.wx?`${WX[L.wx].n}：${WX[L.wx].d}`:"";const sub=boss?`首领：${L.objs[L.objs.length-1].n}${L.wx?" · "+WX[L.wx].n:""}`:(wxs||(R.mode!=="camp"&&wd.mech?wd.n+"："+wd.tip:subOf(R.lv)===0&&wd.mech?wd.tip:evs.length?`小心：${evs.join("、")}`:R.lv?"":"左右拖动，选好门"));

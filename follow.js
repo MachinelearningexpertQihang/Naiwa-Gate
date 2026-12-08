@@ -29,10 +29,11 @@
   (document.head||document.documentElement).appendChild(s)}
  function paint(){if(!box)return;var av=avatar?String(avatar).replace(/^\/\//,"https://"):"";var who=nick?esc(nick):"UP 主",what=esc(cb&&cb.what||"复活");
   var head='<div class="frB"><div class="frAv">'+(av?'<img referrerpolicy="no-referrer" src="'+esc(av)+'">':'蛙')+'</div>';
-  if(state==="yes")box.innerHTML=head+'<h3>感谢关注 '+who+'！</h3><p>老粉福利：送你一次免费'+what+'。</p><button class="frOk">'+what+'！</button><button class="frNo">不用了</button><div class="frMsg"></div></div>';
+  if(cb&&cb.gate){box.innerHTML=head+'<h3>解锁全部关卡</h3><p>第 1 关是免费试玩～<br>关注 <b style="color:#ffd86a">'+who+'</b>，<br>后面所有关卡和无尽模式都能一直玩！</p><p style="opacity:.7;font-size:13px">关注完回到这里，点「我关注好了」</p><button class="frGo">去关注</button><button class="frOk">我关注好了</button><button class="frNo">'+esc(cb.noTxt||"先不玩了")+'</button><div class="frMsg"></div></div>'}
+  else if(state==="yes")box.innerHTML=head+'<h3>感谢关注 '+who+'！</h3><p>老粉福利：送你一次免费'+what+'。</p><button class="frOk">'+what+'！</button><button class="frNo">不用了</button><div class="frMsg"></div></div>';
   else box.innerHTML=head+'<h3>关注 '+who+'，免费'+what+'一次</h3><p>点个关注，马上'+what+'接着玩。<br>关注完回到这里，点「我关注好了」。</p><button class="frGo">去关注</button><button class="frOk">我关注好了</button><button class="frNo">'+esc(cb&&cb.noTxt||"不用了，直接结算")+'</button><div class="frMsg"></div></div>';
   var g=box.querySelector(".frGo");if(g)g.onclick=go;
-  box.querySelector(".frOk").onclick=function(){if(state==="yes")return done(true);recheck()};
+  box.querySelector(".frOk").onclick=function(){if(state==="yes"&&!(cb&&cb.gate))return done(true);recheck()};
   box.querySelector(".frNo").onclick=function(){done(false)}}
  function msg(t){var m=box&&box.querySelector(".frMsg");if(m)m.textContent=t||""}
  function go(){var t=window.toy;if(!t||typeof t.navigate!=="function")return msg("请在 B站 App 里打开");
@@ -40,12 +41,20 @@
   try{Promise.resolve(t.navigate(req)).catch(function(){msg("没跳过去，请到 UP 主主页点关注")})}catch(e){msg("没跳过去，请到 UP 主主页点关注")}}
  function recheck(){if(busy)return;busy=true;msg("正在确认……");
   rel().then(function(r){busy=false;if(r==="no"){msg("还没看到关注，关注好了再点一次");return}
-   done(true)})}   // 查到了，或者接口查不到（别让网络问题坑玩家）：都给复活
+   if(r==="yes")FOL=1;done(true)})}   // 查到了，或者接口查不到（别让网络问题坑玩家）：都给复活
  function done(ok){var c=cb;cb=null;if(box){box.remove();box=null}if(!c)return;try{ok?c.ok():c.no()}catch(e){}}
- function offer(o){if(!inToy()||cb)return false;cb=o;state="";css();box=document.createElement("div");box.id="frOv";
+ function offer(o){if(!inToy()||(cb&&!o.gate))return false;
+  if(o.quiet&&!o._q&&!o.gate){o._q=1;cb={};rel().then(function(r){cb=null;if(r==="no")offer(o);else{try{o.ok()}catch(e){}}});return true}   // quiet：已关注（或查不到）就不弹框直接给
+  cb=o;state="";css();box=document.createElement("div");box.id="frOv";
   ["pointerdown","pointerup","touchstart","touchend","mousedown","mouseup","click","wheel","keydown"].forEach(function(ev){box.addEventListener(ev,function(e){e.stopPropagation()},false)});
   document.body.appendChild(box);paint();loadAuthor();
-  rel().then(function(r){if(!box)return;state=r==="yes"?"yes":"";paint()});return true}
- document.addEventListener("visibilitychange",function(){if(!document.hidden&&box&&state!=="yes")rel().then(function(r){if(r==="yes"&&box){state="yes";paint()}})});
- window.FOLLOW_REV={offer:offer,avail:inToy};
+  rel().then(function(r){if(!box)return;if(cb&&cb.gate&&r!=="no"){if(r==="yes")FOL=1;return done(true)}state=r==="yes"?"yes":"";paint()});return true}
+ /* 1.6：关注门槛 —— 第 1 关免费，之后要关注才能玩。只在 B站 里生效（233 / TapTap 没有这个 SDK，直接放行）。
+    查不到关注状态（网络问题）也放行，不让玩家因为网络卡住。确认关注过一次，这次打开游戏就不再查 */
+ var FOL=0;
+ function gate(o){if(!inToy()||FOL){try{o.ok()}catch(e){}return}
+  if(cb)return;cb={};rel().then(function(r){cb=null;if(r!=="no"){if(r==="yes")FOL=1;try{o.ok()}catch(e){}return}
+   o.gate=1;offer(o)})}
+ document.addEventListener("visibilitychange",function(){if(!document.hidden&&box&&state!=="yes")rel().then(function(r){if(r==="yes"&&box){if(cb&&cb.gate){FOL=1;return done(true)}state="yes";paint()}})});
+ window.FOLLOW_REV={offer:offer,avail:inToy};window.FOLLOW_GATE=gate;
 })();
