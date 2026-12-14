@@ -45,10 +45,19 @@ SFX.size=r=>{if(r>1){const n=Math.min(10,2+Math.round(Math.log2(r)*3));for(let i
 {const _w=SFX.win;SFX.win=()=>{_w();if(!(L&&L.demo))sx("laugh",.9,1,.25)}}   // 过关：奶蛙的笑声（抓奶蛙里的）
 
 /* ---------- 屏幕适配：竖屏舞台 720×1280；横屏两边是模糊的背景 ---------- */
-function fit(){const st=$("#stage"),cv=$("#cv");const w=innerWidth,h=innerHeight;const nh=Math.round(Math.max(1280,Math.min(1600,h*720/w)));
+/* 安卓系统「字体大小」调大后，App 内置浏览器把页面文字整体放大（textZoom），按钮挤成一列一个字、溢出到屏幕外。
+   测出放大倍数，把样式表里的 px 字号按比例缩回去（canvas 画的不受影响） */
+(function fixTextZoom(){const p=document.createElement("i");p.style.cssText="position:absolute;left:-999px;top:0;display:inline-block;width:1em;height:1px;font-size:100px;visibility:hidden";document.documentElement.appendChild(p);
+ const r=p.getBoundingClientRect().width/100;p.remove();window.TZ=r;if(!(r>0)||Math.abs(r-1)<.03)return;
+ const walk=rs=>{for(const x of rs){if(x.cssRules&&!x.style){walk(x.cssRules);continue}if(!x.style)continue;const m=(x.style.fontSize||"").match(/^([\d.]+)px$/);if(m)x.style.setProperty("font-size",(parseFloat(m[1])/r).toFixed(2)+"px",x.style.getPropertyPriority("font-size"))}};
+ for(const sh of document.styleSheets){try{walk(sh.cssRules)}catch(e){}}})();
+/* 1.6.1：部分手机内置浏览器刚打开时报的屏幕宽度不准（之后才变对），只算一次就会整个画面偏到一边。
+   取几种宽高里最靠谱的值，并在打开后的几秒里多算几次 */
+function vpSize(){const de=document.documentElement,vv=window.visualViewport;const ws=[innerWidth,de.clientWidth,vv&&vv.width,screen.width].filter(x=>x>0),hs=[innerHeight,de.clientHeight,vv&&vv.height].filter(x=>x>0);return{w:Math.min(...ws),h:Math.min(...hs)}}
+function fit(){const st=$("#stage"),cv=$("#cv");const V=vpSize(),w=V.w,h=V.h;const nh=Math.round(Math.max(1280,Math.min(1600,h*720/w)));
  if(nh!==H){H=nh;HY=330+Math.round((H-1280)*.6);cv.height=H;cv.style.height=H+"px";st.style.height=H+"px";for(const k in SKY)delete SKY[k]}
  const s=Math.min(w/720,h/H);st.style.transform=`translate(${(w-720*s)/2}px,${(h-H*s)/2}px) scale(${s})`;st._s=s}
-addEventListener("resize",fit);
+addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,300));if(window.visualViewport)visualViewport.addEventListener("resize",fit);addEventListener("load",()=>[200,800,2000,4000].forEach(t=>setTimeout(fit,t)));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(fit,200)});
 
 /* ---------- 画面 ---------- */
 function ov(html,cls=""){const q=$("#quip");if(q)q.classList.remove("on");const o=$("#ov");o.className="on "+cls;o.innerHTML=html}
@@ -98,7 +107,7 @@ function startRun(){R&&R.mode==="camp"?playCamp(R.lv):startEndless()}
 let OVHTML=null;function gameOverShown(){if(OVHTML){const o=$("#ov");o.className="on over";o.innerHTML=OVHTML;$$(".ovBtns button").forEach(b=>{const id=b.id;b.onclick=()=>{SFX.click();if(id==="oAgain")R.mode==="daily"?startDaily():startEndless();else if(id==="oShare")sharePoster("run",gameOverShown);else titleScreen()}})}}
 /* 1.6：第 1 关（战役 1-1、无尽 / 每日的第 1 关）免费，之后要先关注 UP 主（只在 B站 里） */
 function go(){if(R&&R.lv>=1&&typeof window.FOLLOW_GATE==="function"){const r0=R,p0=PAUSED;PAUSED=true;window.FOLLOW_GATE({ok:()=>{PAUSED=p0;if(R===r0)go0()},no:()=>{PAUSED=p0;if(R!==r0)return;R.mode==="camp"?mapScreen():titleScreen()},noTxt:R.mode==="camp"?"返回地图":"返回主页"});return}go0()}
-function go0(){MU.run=true;startLevel();SHOWN=null;closeOv();evBtns(false);$("#hud").classList.add("on");const boss=isBossLv(R.lv),wd=WORLDS[L.wd];
+function go0(){PAUSED=false;MU.run=true;startLevel();SHOWN=null;closeOv();evBtns(false);$("#hud").classList.add("on");const boss=isBossLv(R.lv),wd=WORLDS[L.wd];
  $("#hProg .flag").textContent=boss?"首领":"终点";
  const evs=[...new Set(L.objs.filter(o=>o.ev).map(o=>EV[o.ev].n))];
  const wxs=L.wx?`${WX[L.wx].n}：${WX[L.wx].d}`:"";const sub=boss?`首领：${L.objs[L.objs.length-1].n}${L.wx?" · "+WX[L.wx].n:""}`:(wxs||(R.mode!=="camp"&&wd.mech?wd.n+"："+wd.tip:subOf(R.lv)===0&&wd.mech?wd.tip:evs.length?`小心：${evs.join("、")}`:R.lv?"":"左右拖动，选好门"));
@@ -164,7 +173,7 @@ function evHook(k,a,b){if(!L||L.demo)return;
  else if(k==="surge"){SFX.surge()}else if(k==="gust"){sx("whoosh",.55,.7);noise(AU.ctx?AU.ctx.currentTime:0,1.2,.12,"bandpass",800,1.5,1600)}
  else if(k==="goldLost"){SFX.gateBad();quip("金奶蛙没了……下一关再找它","nw")}}
 function banner(t,sub,cls){const b=$("#banner");b.dataset.k=cls||"";b.innerHTML=`<b>${t}</b><small>${sub||""}</small>`;b.classList.remove("on");void b.offsetWidth;b.classList.add("on")}
-function levelClear(){if(!L||L.mode!=="clear")return;L.panelOff=1;evBtns(false);
+function levelClear(){if(!L||L.mode!=="clear")return;PAUSED=false;L.panelOff=1;evBtns(false);
  if(R.mode==="camp"){const lv=R.lv,S=L.stack,old=MT.stars[lv]||0,first=!old;const was=endlessOpen();MT.stars[lv]=Math.max(old,S.stars);saveMeta();campClear(lv,S,first,!was&&endlessOpen());return}
  R.lv++;if(R.lv>MT.bestLv)MT.bestLv=R.lv;saveMeta();upgradePick()}
 function bonusHtml(S){const b=[];if(S.combo>=3)b.push(`<span class="bn">最多连对 ${S.combo} · 分数 ×${+S.cmul.toFixed(2)}</span>`);if(S.gold>1)b.push(`<span class="bn gold">金奶蛙到家 · 分数 ×2</span>`);return b.length?`<div class="bns">${b.join("")}</div>`:""}
@@ -243,7 +252,7 @@ function gameOver(){if(!L||L.mode!=="dead")return;$("#hud").classList.remove("on
  <div class="ovBtns">${left>0?`<button class="btn gold big" id="oAgain">${daily?`再来（剩 ${left} 次）`:"再来一次"}</button>`:`<button class="btn big dark" disabled>今天打完了</button>`}<button class="btn" id="oShare">晒战绩</button><button class="btn dark" id="oHome">回主页</button></div></div>`,"over");countUp($(".ovScore .cu"),900);
  const oS=R.score,oM=R.mode;$("#oShare").onclick=()=>{SFX.click();sharePoster("run",gameOverShown)};
  if($("#oAgain"))$("#oAgain").onclick=()=>{SFX.click();daily?startDaily():startEndless()};$("#oHome").onclick=()=>{SFX.click();titleScreen()};setTimeout(()=>{const o=$("#ov");if(o.classList.contains("over"))OVHTML=o.innerHTML},950)}
-function pause(){if(!L)return;PAUSED=true;ov(`<div class="box"><h2>暂停</h2><button class="btn gold" id="pGo">继续</button><button class="btn dark" id="pSet">设置</button><button class="btn dark" id="pHome">回主页</button></div>`);
+function pause(){if(!L||L.mode==="clear"||L.mode==="dead"||L.panelOff)return;/* 结算中不让暂停：结算页会盖掉暂停框，暂停状态留着，下一关就卡住 */PAUSED=true;ov(`<div class="box"><h2>暂停</h2><button class="btn gold" id="pGo">继续</button><button class="btn dark" id="pSet">设置</button><button class="btn dark" id="pHome">回主页</button></div>`);
  $("#pGo").onclick=()=>{closeOv();PAUSED=false};$("#pSet").onclick=()=>settings(true);$("#pHome").onclick=()=>{PAUSED=false;R&&R.mode==="camp"?mapScreen():titleScreen()}}
 function settings(inGame){const draw=()=>{ov(`<div class="box"><h2>设置</h2><div class="setRow"><span>音乐</span><button class="btn sm ${MU.on?"gold":"dark"}" id="sMu">${MU.on?"开":"关"}</button></div><div class="setRow"><span>音效</span><button class="btn sm ${AU.on?"gold":"dark"}" id="sFx">${AU.on?"开":"关"}</button></div><button class="btn" id="sOk">好了</button></div>`);
   $("#sMu").onclick=()=>{au();muToggle();draw()};$("#sFx").onclick=()=>{AU.on=!AU.on;try{localStorage.setItem("ng-fx",JSON.stringify(AU.on))}catch(e){}draw()};$("#sOk").onclick=()=>{if(inGame)pause();else titleScreen()}};draw()}
